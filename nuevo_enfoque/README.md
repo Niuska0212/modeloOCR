@@ -605,9 +605,9 @@ Este proyecto está bajo la licencia MIT. Ver archivo `LICENSE` para más detall
 
 ---
 
-## 👤 Autor
+## 👤 Autores
 
-**Aether**
+**Aether** **Niuska**
 - Proyecto: Clasificación Inteligente de Datos
 - Fecha: Noviembre 2025
 
@@ -618,14 +618,6 @@ Este proyecto está bajo la licencia MIT. Ver archivo `LICENSE` para más detall
 - Comunidad de TensorFlow/Keras
 - Papers originales de CRNN y CTC
 - Datasets públicos de OCR para benchmarking
-
----
-
-## 📞 Soporte
-
-¿Problemas o preguntas? Abre un issue en GitHub:
-- [Reportar Bug](https://github.com/usuario/modeloOCR_Aether/issues/new?template=bug_report.md)
-- [Solicitar Feature](https://github.com/usuario/modeloOCR_Aether/issues/new?template=feature_request.md)
 
 ---
 

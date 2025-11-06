@@ -27,10 +27,10 @@ wheels/
 .ipynb_checkpoints
 
 # TensorFlow/Keras
-*.h5
-*.hdf5
-*.weights.h5
-*.pb
+#*.h5
+#*.hdf5
+#*.weights.h5
+#*.pb
 
 # Dataset (imágenes grandes)
 *.png
@@ -43,8 +43,8 @@ logs/
 dataset_entrenamiento/logs/
 
 # Checkpoints (modelos entrenados - muy grandes)
-dataset_entrenamiento/checkpoints/*.h5
-dataset_entrenamiento/checkpoints/*.weights.h5
+#dataset_entrenamiento/checkpoints/*.h5
+#dataset_entrenamiento/checkpoints/*.weights.h5
 
 # Test results
 test_results/*.csv

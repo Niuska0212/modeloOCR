@@ -48,7 +48,7 @@ def main():
     print("="*80)
     
     # Cargar configuración del modelo 20k
-    config_path = Path('./config.yaml')
+    config_path = Path(__file__).parent / 'config.yaml'  # Usa la ruta relativa al script
     cfg = yaml.safe_load(open(config_path, 'r', encoding='utf-8'))
     mcfg = cfg['model']
     
@@ -56,8 +56,9 @@ def main():
     model_dir = Path('dataset_entrenamiento')
     
     # Intentar cargar best_model si existe, sino usar model_final
-    best_checkpoint = model_dir / 'checkpoints' / 'model_best.weights.h5'
+    best_checkpoint = model_dir / 'checkpoints' / 'model_epoch_100.weights.h5'  # Actualizar nombre
     final_checkpoint = model_dir / 'checkpoints' / 'model_final.weights.h5'
+
     
     if best_checkpoint.exists():
         checkpoint = best_checkpoint

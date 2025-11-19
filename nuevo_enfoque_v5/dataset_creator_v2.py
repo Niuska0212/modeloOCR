@@ -83,6 +83,8 @@ DEFAULT_CONFIG = {
         'shear_range': 2,              # ±2 grados de shear
         'bg_gradient': 0.15,           # 15% con gradiente de fondo
         'bg_texture': 0.10,            # 10% con textura de fondo
+        'spacing_probability': 0.40,   # 40% de imágenes con espaciado modificado
+        'spacing_range': (-2, 6),      # Rango de espaciado (tracking) en píxeles
     },
     'font_variations': {
         'enable_bold_simulation': True,  # Simular bold
@@ -368,7 +370,8 @@ def crear_fondo_textura(width: int, height: int) -> Image.Image:
 def calcular_dimensiones_texto(
     texto: str,
     font: ImageFont.FreeTypeFont,
-    padding: int = 10
+    padding: int = 10,
+    spacing: float = 0
 ) -> Tuple[int, int, int, int]:
     """
     Calcula dimensiones necesarias para renderizar texto.
@@ -377,6 +380,7 @@ def calcular_dimensiones_texto(
         texto: Texto a renderizar
         font: Fuente a usar
         padding: Padding alrededor del texto
+        spacing: Espaciado adicional entre caracteres (tracking)
     
     Returns:
         Tupla (width, height, text_width, text_height)
@@ -385,16 +389,44 @@ def calcular_dimensiones_texto(
     temp_img = Image.new('RGB', (1, 1))
     draw = ImageDraw.Draw(temp_img)
     
-    # Obtener bbox del texto
+    # Obtener bbox del texto normal para altura
     bbox = draw.textbbox((0, 0), texto, font=font)
-    text_width = bbox[2] - bbox[0]
     text_height = bbox[3] - bbox[1]
+    
+    # Calcular ancho considerando espaciado
+    if spacing == 0:
+        text_width = bbox[2] - bbox[0]
+    else:
+        total_width = 0
+        for char in texto:
+            total_width += font.getlength(char) + spacing
+        if len(texto) > 0:
+            total_width -= spacing
+        text_width = int(total_width)
     
     # Calcular dimensiones finales con padding
     width = text_width + padding * 2
     height = text_height + padding * 2
     
     return width, height, text_width, text_height
+
+
+def draw_text_with_spacing(
+    draw: ImageDraw.ImageDraw,
+    xy: Tuple[float, float],
+    texto: str,
+    font: ImageFont.FreeTypeFont,
+    fill: Tuple[int, int, int],
+    spacing: float = 0
+):
+    """Dibuja texto con espaciado variable (tracking)."""
+    if spacing == 0:
+        draw.text(xy, texto, font=font, fill=fill)
+    else:
+        x, y = xy
+        for char in texto:
+            draw.text((x, y), char, font=font, fill=fill)
+            x += font.getlength(char) + spacing
 
 
 def generar_imagen_texto(
@@ -441,9 +473,15 @@ def generar_imagen_texto(
         random.random() < font_var_cfg.get('italic_probability', 0)
     )
     
-    # Calcular dimensiones
+    # 🎨 VARIACIÓN 9: Espaciado variable (Tracking)
+    spacing = 0
+    if enable_aug and random.random() < aug_cfg.get('spacing_probability', 0):
+        spacing_range = aug_cfg.get('spacing_range', (-1, 3))
+        spacing = random.uniform(*spacing_range)
+    
+    # Calcular dimensiones con espaciado
     width, height, text_width, text_height = calcular_dimensiones_texto(
-        texto, font, padding
+        texto, font, padding, spacing
     )
     
     # 🎨 VARIACIÓN 2: Tipo de fondo
@@ -466,13 +504,13 @@ def generar_imagen_texto(
     x = (width - text_width) / 2
     y = (height - text_height) / 2
     
-    # Dibujar texto
-    draw.text((x, y), texto, font=font, fill=text_color)
+    # Dibujar texto con espaciado
+    draw_text_with_spacing(draw, (x, y), texto, font, text_color, spacing)
     
     # 🎨 VARIACIÓN 3: Simular bold (dibujar texto desplazado ligeramente)
     if simulate_bold:
         for offset_x, offset_y in [(1, 0), (0, 1), (1, 1)]:
-            draw.text((x + offset_x, y + offset_y), texto, font=font, fill=text_color)
+            draw_text_with_spacing(draw, (x + offset_x, y + offset_y), texto, font, text_color, spacing)
     
     # 🎨 VARIACIÓN 4: Simular italic con shear
     if simulate_italic and enable_aug:

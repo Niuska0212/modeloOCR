@@ -464,34 +464,32 @@ def generar_caso_dificil_ocr() -> str:
 
 def aplicar_variaciones_texto(palabra: str) -> str:
     """Aplica variaciones de casing y puntuación a una palabra."""
-    variacion = random.choice([
-        'sin_cambio',        # 70%
-        'sin_cambio',
-        'sin_cambio',
-        'sin_cambio',
-        'sin_cambio',
-        'sin_cambio',
-        'sin_cambio',
-        'mayuscula',         # 10%
-        'capitalize',        # 10%
-        'title',             # 5%
-        'puntuacion',        # 5%
-    ])
+    # Distribución aproximada para cumplir con:
+    # 40% minúsculas, 30% capitalize, 10% mayúsculas (en el total del dataset)
+    # Como esto solo aplica a palabras (80% del dataset), ajustamos los pesos internos:
+    # Lower: 0.5, Capitalize: 0.35, Upper: 0.15
     
-    if variacion == 'mayuscula':
+    opciones = ['lower', 'capitalize', 'upper', 'puntuacion']
+    pesos = [0.45, 0.35, 0.15, 0.05]
+    
+    variacion = random.choices(opciones, weights=pesos, k=1)[0]
+    
+    if variacion == 'lower':
+        return palabra.lower()
+    elif variacion == 'upper':
         return palabra.upper()
     elif variacion == 'capitalize':
         return palabra.capitalize()
-    elif variacion == 'title':
-        return palabra.title()
     elif variacion == 'puntuacion':
+        # Aplicar puntuación y mantener casing original o random
+        palabra_base = random.choice([palabra.lower(), palabra.capitalize()])
         signo = random.choice(['()', '[]', '.', ',', ';', ':', '?', '!', '¿?', '¡!'])
         if signo in ['()', '[]']:
-            return f"{signo[0]}{palabra}{signo[1]}"
+            return f"{signo[0]}{palabra_base}{signo[1]}"
         elif signo in ['¿?', '¡!']:
-            return f"{signo[0]}{palabra}{signo[1]}"
+            return f"{signo[0]}{palabra_base}{signo[1]}"
         else:
-            return f"{palabra}{signo}"
+            return f"{palabra_base}{signo}"
     else:
         return palabra
 
@@ -571,19 +569,21 @@ def generar_dataset_realista(
     # Distribución por defecto (optimizada para OCR español con nuevos tipos)
     if distribucion is None:
         distribucion = {
-            'palabras_espanol': 0.29,      # 29% palabras reales español
-            'palabras_ingles': 0.08,       # 8% palabras inglés
-            'nombres_propios': 0.12,       # 12% nombres/apellidos
-            'fechas': 0.08,                # 8% fechas
-            'numeros': 0.08,               # 8% números
-            'lugares': 0.04,               # 4% ciudades/países
-            'palabras_ngramas': 0.03,      # 3% palabras con n-gramas básicos
-            'palabras_afijos': 0.03,       # 3% palabras con prefijos/sufijos
-            'codigos': 0.02,               # 2% códigos/IDs
-            'palabras_markov': 0.10,       # 10% pseudopalabras realistas (Markov)
-            'casos_dificiles_ocr': 0.07,   # 7% casos confusos para OCR
-            'frases_cortas': 0.05,         # 5% frases de 2-4 palabras
-            'emails': 0.01,                # 1% emails (@)
+            'palabras_espanol': 0.25,      # 25% palabras reales español
+            'palabras_ingles': 0.06,       # 6% palabras inglés
+            'nombres_propios': 0.13,       # 13% nombres/apellidos
+            'fechas': 0.06,                # 6% fechas
+            'numeros': 0.06,               # 6% números
+            'lugares': 0.03,               # 3% ciudades/países
+            'palabras_ngramas': 0.02,      # 2% palabras con n-gramas básicos
+            'palabras_afijos': 0.02,       # 2% palabras con prefijos/sufijos
+            'codigos': 0.05,               # 5% códigos/IDs
+            'palabras_markov': 0.11,       # 11% pseudopalabras realistas (Markov)
+            'casos_dificiles_ocr': 0.15,   # 15% casos confusos y URLs
+            'frases_cortas': 0.04,         # 4% frases de 2-4 palabras
+            'emails': 0.02,                # 2% emails (@)
+            # Total technical/hard: 5% + 15% + 2% + 6% = 28%
+            # Total text: 72%
         }
     
     # Validar distribución

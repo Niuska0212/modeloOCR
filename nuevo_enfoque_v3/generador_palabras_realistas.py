@@ -19,10 +19,28 @@ Versión: 2.0 (Realista)
 import random
 import string
 import argparse
+import yaml
+import os
 from pathlib import Path
 from datetime import datetime, timedelta
 from typing import List, Dict, Tuple
 from collections import Counter
+
+
+# ==================== CONFIGURACIÓN ====================
+
+def load_config(path='config.yaml'):
+    """Carga configuración desde archivo YAML."""
+    if os.path.exists(path):
+        with open(path, 'r', encoding='utf-8') as f:
+            return yaml.safe_load(f)
+    return {}
+
+# Cargar configuración global
+GLOBAL_CONFIG = load_config()
+DATASET_CONFIG = GLOBAL_CONFIG.get('dataset', {})
+DEFAULT_DATASET_SIZE = DATASET_CONFIG.get('dataset_size', 20000)
+DEFAULT_LABELS_PATH = DATASET_CONFIG.get('labels_path', '../modelo_20k/labels_realistas.txt')
 
 
 # ==================== DATOS LINGÜÍSTICOS REALES ====================
@@ -443,15 +461,15 @@ Ejemplos de uso:
     parser.add_argument(
         '-c', '--cantidad',
         type=int,
-        default=20000,
-        help='Cantidad de palabras a generar (default: 20000)'
+        default=DEFAULT_DATASET_SIZE,
+        help=f'Cantidad de palabras a generar (default: {DEFAULT_DATASET_SIZE})'
     )
     
     parser.add_argument(
         '-o', '--output',
         type=str,
-        default='../modelo_20k/labels_realistas.txt',
-        help='Archivo de salida (default: ../modelo_20k/labels_realistas.txt)'
+        default=DEFAULT_LABELS_PATH,
+        help=f'Archivo de salida (default: {DEFAULT_LABELS_PATH})'
     )
     
     parser.add_argument(

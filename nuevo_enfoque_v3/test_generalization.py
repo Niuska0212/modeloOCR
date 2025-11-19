@@ -51,26 +51,33 @@ def main():
     config_path = Path(__file__).parent / 'config.yaml'  # Usa la ruta relativa al script
     cfg = yaml.safe_load(open(config_path, 'r', encoding='utf-8'))
     mcfg = cfg['model']
+    tcfg = cfg['training']
     
     # Cargar modelo
-    model_dir = Path('dataset_entrenamiento')
+    checkpoint_dir = Path(tcfg['checkpoint_dir'])
     
     # Intentar cargar best_model si existe, sino usar model_final
-    best_checkpoint = model_dir / 'checkpoints' / 'model_epoch_100.weights.h5'  # Actualizar nombre
-    final_checkpoint = model_dir / 'checkpoints' / 'model_final.weights.h5'
+    best_checkpoint = checkpoint_dir / 'model_best.weights.h5'
+    final_checkpoint = checkpoint_dir / 'model_final.weights.h5'
 
     
     if best_checkpoint.exists():
         checkpoint = best_checkpoint
         print(f"📦 Usando: {checkpoint}")
-        print(f"   (best_model.weights.h5)")
+        print(f"   (model_best.weights.h5)")
     elif final_checkpoint.exists():
         checkpoint = final_checkpoint
         print(f"📦 Usando: {checkpoint}")
         print(f"   (model_final.weights.h5)")
     else:
-        print(f"❌ ERROR: No se encontró ningún checkpoint en {model_dir / 'checkpoints'}")
-        return
+        # Fallback para buscar por épocas si no hay best/final
+        checkpoints = sorted(list(checkpoint_dir.glob("model_epoch_*.weights.h5")))
+        if checkpoints:
+            checkpoint = checkpoints[-1]
+            print(f"📦 Usando último checkpoint encontrado: {checkpoint}")
+        else:
+            print(f"❌ ERROR: No se encontró ningún checkpoint en {checkpoint_dir}")
+            return
     
     print(f"🔧 Cargando modelo...")
     

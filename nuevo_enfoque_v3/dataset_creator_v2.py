@@ -21,6 +21,7 @@ import sys
 import random
 import argparse
 import logging
+import yaml
 from pathlib import Path
 from datetime import datetime, timedelta
 from typing import List, Tuple, Dict
@@ -43,8 +44,19 @@ except ImportError:
 
 # ==================== CONFIGURACIÓN ====================
 
+def load_config(path='config.yaml'):
+    """Carga configuración desde archivo YAML."""
+    if os.path.exists(path):
+        with open(path, 'r', encoding='utf-8') as f:
+            return yaml.safe_load(f)
+    return {}
+
+# Cargar configuración global
+GLOBAL_CONFIG = load_config()
+DATASET_CONFIG = GLOBAL_CONFIG.get('dataset', {})
+
 DEFAULT_CONFIG = {
-    'cantidad_palabras': 1000,
+    'cantidad_palabras': DATASET_CONFIG.get('dataset_size', 1000), # Usar dataset_size del config si existe
     'cantidad_fechas': 500,
     'longitud_min': 3,
     'longitud_max': 15,

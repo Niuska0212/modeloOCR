@@ -17,3 +17,10 @@ training:
   learning_rate: 0.001
   logs_dir: dataset_entrenamiento/logs
   warmup_epochs: 3
+  scheduler:
+    enable: true
+    monitor: val_loss
+    factor: 0.5      # Reducir LR a la mitad
+    patience: 2      # Esperar 2 validaciones sin mejora (10 épocas)
+    min_lr: 0.00001  # Límite inferior
+    verbose: true

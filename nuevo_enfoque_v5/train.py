@@ -129,16 +129,61 @@ def main(config_path=None, pretrained_weights=None):
     
     model = CTCPredModel(base, idx2char, char2idx, blank_index=0)
     
-    # Optimizer con warmup
+    # Optimizer con warmup y Scheduler
     initial_lr = tcfg['learning_rate']
     warmup_epochs = tcfg.get('warmup_epochs', 5)
     
-    def lr_schedule(epoch):
+    # Configuración del Scheduler
+    sched_cfg = tcfg.get('scheduler', {})
+    use_scheduler = sched_cfg.get('enable', False)
+    
+    class ReduceLROnPlateauManual:
+        def __init__(self, factor=0.5, patience=2, min_lr=1e-6, verbose=True):
+            self.factor = factor
+            self.patience = patience
+            self.min_lr = min_lr
+            self.verbose = verbose
+            self.wait = 0
+            self.best_loss = float('inf')
+            self.best_acc = 0.0
+            
+        def step(self, current_loss, current_lr):
+            if current_loss < self.best_loss:
+                self.best_loss = current_loss
+                self.wait = 0
+                return current_lr
+            else:
+                self.wait += 1
+                if self.wait >= self.patience:
+                    new_lr = max(current_lr * self.factor, self.min_lr)
+                    if new_lr < current_lr:
+                        if self.verbose:
+                            print(f"\n  📉 Scheduler: Reduciendo LR de {current_lr:.6f} a {new_lr:.6f}")
+                            print(f"     (Loss no mejoró por {self.patience} validaciones)")
+                        self.wait = 0
+                        return new_lr
+            return current_lr
+
+    scheduler = None
+    if use_scheduler:
+        print(f"✅ Scheduler activado: ReduceLROnPlateau (patience={sched_cfg.get('patience', 2)}, factor={sched_cfg.get('factor', 0.5)})")
+        scheduler = ReduceLROnPlateauManual(
+            factor=sched_cfg.get('factor', 0.5),
+            patience=sched_cfg.get('patience', 2),
+            min_lr=sched_cfg.get('min_lr', 1e-6),
+            verbose=sched_cfg.get('verbose', True)
+        )
+    
+    def get_current_lr(epoch, current_lr):
+        # Fase 1: Warmup
         if epoch < warmup_epochs:
             return initial_lr * (epoch + 1) / warmup_epochs
-        return initial_lr
+        # Fase 2: Scheduler (si está activo) o constante
+        return current_lr
     
-    optimizer = Adam(learning_rate=initial_lr)
+    # Inicializar optimizador
+    current_lr = initial_lr if warmup_epochs == 0 else (initial_lr / warmup_epochs)
+    optimizer = Adam(learning_rate=current_lr)
     model.compile(optimizer=optimizer)
     
     print(f"✅ Modelo compilado: {base.count_params():,} parámetros\n")
@@ -159,15 +204,22 @@ def main(config_path=None, pretrained_weights=None):
     gen = train_ds.generator()
     steps_per_epoch = len(train_ds)
     
+    # Variable para mantener el LR actual fuera del bucle
+    # (se actualizará por el scheduler)
+    active_lr = initial_lr
+    
     for epoch in range(tcfg['epochs']):
         print(f"\n{'='*70}")
         print(f"Época {epoch+1}/{tcfg['epochs']}")
         print(f"{'='*70}")
         
-        # Update learning rate
-        new_lr = lr_schedule(epoch)
-        model.optimizer.learning_rate.assign(new_lr)
-        print(f"📈 Learning Rate: {new_lr:.6f}")
+        # Update learning rate (Warmup o Mantener valor del scheduler)
+        if epoch < warmup_epochs:
+            active_lr = get_current_lr(epoch, initial_lr)
+        
+        # Asignar al optimizador
+        model.optimizer.learning_rate.assign(active_lr)
+        print(f"📈 Learning Rate: {active_lr:.6f}")
         
         epoch_losses = []
         for step in range(steps_per_epoch):
@@ -251,6 +303,13 @@ def main(config_path=None, pretrained_weights=None):
             print(f"     🎯 VAL Accuracy: {val_accuracy:.2f}% ({total_correct}/{total_samples})")
             print(f"     📝 VAL CER: {val_cer:.2f}%")
             
+            # 📉 SCHEDULER STEP
+            if use_scheduler and epoch >= warmup_epochs:
+                new_lr = scheduler.step(val_loss, active_lr)
+                if new_lr != active_lr:
+                    active_lr = new_lr
+                    # Se asignará al optimizador al inicio de la siguiente época
+            
             # Mostrar ejemplos (usar CTC greedy decoder)
             print(f"\n     Ejemplos de predicciones:")
             val_gen = val_ds.generator()
@@ -268,7 +327,7 @@ def main(config_path=None, pretrained_weights=None):
         
         # Guardar log con métricas de validación
         with open(log_file, 'a') as f:
-            f.write(f"{epoch+1},{epoch_loss:.6f},{new_lr:.8f},{val_accuracy:.2f},{val_loss:.6f},{val_cer:.2f}\n")
+            f.write(f"{epoch+1},{epoch_loss:.6f},{active_lr:.8f},{val_accuracy:.2f},{val_loss:.6f},{val_cer:.2f}\n")
         
         # Guardar mejor checkpoint si Val Accuracy mejoró
         if (epoch + 1) % 5 == 0 or epoch == 0:

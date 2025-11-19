@@ -556,7 +556,7 @@ def generar_dataset_realista(
     # Distribución por defecto (optimizada para OCR español con nuevos tipos)
     if distribucion is None:
         distribucion = {
-            'palabras_espanol': 0.30,      # 30% palabras reales español
+            'palabras_espanol': 0.29,      # 29% palabras reales español
             'palabras_ingles': 0.08,       # 8% palabras inglés
             'nombres_propios': 0.12,       # 12% nombres/apellidos
             'fechas': 0.08,                # 8% fechas
@@ -568,6 +568,7 @@ def generar_dataset_realista(
             'palabras_markov': 0.10,       # 10% pseudopalabras realistas (Markov)
             'casos_dificiles_ocr': 0.07,   # 7% casos confusos para OCR
             'frases_cortas': 0.05,         # 5% frases de 2-4 palabras
+            'emails': 0.01,                # 1% emails (@)
         }
     
     # Validar distribución
@@ -628,6 +629,8 @@ def generar_dataset_realista(
                 item = generar_caso_dificil_ocr()
             elif tipo == 'frases_cortas':
                 item = generar_frase_corta()
+            elif tipo == 'emails':
+                item = generar_email()
             else:
                 item = random.choice(PALABRAS_ESPANOL)
             

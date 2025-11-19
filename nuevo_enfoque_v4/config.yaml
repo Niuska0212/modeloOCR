@@ -8,7 +8,7 @@ model:
   include_blank: true
   input_height: 32
   input_width: 256
-  vocab_chars: '%+-.\/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁáéíñóú'
+  vocab_chars: ' !%(),-./:;?@ABCDEFGHIJKLMN\ÑOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz[]¡¿ÁÉÍÑÓÚáéíñóú\0123456789+-./\\'
 training:
   batch_size: 96
   checkpoint_dir: dataset_entrenamiento/checkpoints

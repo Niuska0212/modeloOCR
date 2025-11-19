@@ -94,15 +94,64 @@ def main():
     
     print("✅ Modelo cargado\n")
     
-    # Cargar dataset de prueba
+    import argparse
+    import subprocess
+    import shutil
+
+    parser = argparse.ArgumentParser(description='Test de Generalización OCR')
+    parser.add_argument('--regenerate', action='store_true', help='Regenerar dataset de prueba antes de evaluar')
+    args = parser.parse_args()
+
+    # Configurar directorios
     test_dataset_dir = Path('./dataset_prueba_final')
-    labels_file = test_dataset_dir / 'datos/labels.txt'
     images_dir = test_dataset_dir / 'datos'
+    labels_file = images_dir / 'labels.txt'
+
+    # Lógica de regeneración
+    should_regenerate = args.regenerate
     
+    # Si no existe o si el usuario lo pide interactivamente
+    if not labels_file.exists() and not should_regenerate:
+        print(f"⚠️  No se encontró dataset en {images_dir}")
+        response = input("¿Deseas generarlo ahora? (s/n): ").lower()
+        if response == 's':
+            should_regenerate = True
+    elif not should_regenerate:
+        # Opción interactiva si ya existe
+        print(f"ℹ️  Dataset encontrado en {images_dir}")
+        response = input("¿Deseas REGENERARLO con las últimas mejoras (URLs largas, etc)? (s/n): ").lower()
+        if response == 's':
+            should_regenerate = True
+
+    if should_regenerate:
+        print("\n🚀 REGENERANDO DATASET DE PRUEBA (20,000 muestras)...")
+        print("   Esto puede tomar unos minutos...")
+        
+        cmd = [
+            sys.executable, "dataset_creator_v2.py",
+            "--output", str(images_dir),
+            "--palabras", "20000",
+            "--limpiar",
+            "--fonts", "fonts",
+            "--longitud-max", "64", # ¡Importante para probar la nueva capacidad!
+            "--quiet" # Menos ruido
+        ]
+        
+        try:
+            subprocess.run(cmd, check=True)
+            print("✅ Dataset regenerado exitosamente\n")
+        except subprocess.CalledProcessError as e:
+            print(f"❌ Error al regenerar dataset: {e}")
+            return
+        except FileNotFoundError:
+            print("❌ No se encontró dataset_creator_v2.py en el directorio actual")
+            return
+
     if not labels_file.exists():
-        print(f"❌ ERROR: Dataset de prueba no encontrado en {test_dataset_dir}")
-        print("   Ejecuta primero: python crear_dataset_test_20k.py")
+        print(f"❌ Error: No existe el archivo de etiquetas {labels_file}")
         return
+    
+
     
     print(f"📁 Dataset de prueba: {test_dataset_dir}")
     
@@ -163,7 +212,7 @@ def main():
         # Mostrar algunos ejemplos
         if i < 10 or (not is_correct and i < 50):
             match = "✅" if is_correct else "❌"
-            print(f"      {match} '{true_label:20s}' → '{pred_label:20s}' (ED: {ed})")
+            print(f"      {match} '{true_label}' → '{pred_label}' (ED: {ed})")
     
     # Resultados fase 1
     quick_accuracy = (correct / n_quick_test) * 100

@@ -1,5 +1,5 @@
 dataset:
-  dataset_size: 50000
+  dataset_size: 100000
   fonts_dir: fonts
   images_dir: dataset_entrenamiento/dataset
   labels_path: dataset_entrenamiento/dataset/labels.txt
@@ -7,7 +7,7 @@ model:
   channels: 1
   include_blank: true
   input_height: 32
-  input_width: 256
+  input_width: 512
   vocab_chars: ' !%(),-./:;?@ABCDEFGHIJKLMN\ÑOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz[]¡¿ÁÉÍÑÓÚáéíñóú\0123456789+-./\\'
 training:
   batch_size: 96

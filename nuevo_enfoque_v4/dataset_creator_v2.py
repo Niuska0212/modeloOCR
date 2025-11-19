@@ -29,13 +29,14 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import numpy as np
 
 # Añadir path para importar generador de palabras
-sys.path.insert(0, str(Path(__file__).parent.parent))
+# Añadir path para importar generador de palabras
+sys.path.insert(0, str(Path(__file__).parent))
 
 try:
     from generador_palabras_realistas import (
-        generar_palabras_realistas
+        generar_dataset_realista
     )
-    generar_palabras = generar_palabras_realistas
+    generar_palabras = generar_dataset_realista
     GENERADOR_DISPONIBLE = True
 except ImportError:
     GENERADOR_DISPONIBLE = False
@@ -59,7 +60,7 @@ DEFAULT_CONFIG = {
     'cantidad_palabras': DATASET_CONFIG.get('dataset_size', 1000), # Usar dataset_size del config si existe
     'cantidad_fechas': 500,
     'longitud_min': 3,
-    'longitud_max': 15,
+    'longitud_max': 64,
     'font_sizes': [20, 24, 28, 32, 36],
     'padding': 10,
     'bg_color_min': 200,

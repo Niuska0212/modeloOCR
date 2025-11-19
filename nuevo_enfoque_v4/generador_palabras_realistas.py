@@ -438,12 +438,24 @@ def generar_caso_dificil_ocr() -> str:
         return base + confuso
     
     elif tipo == 'url':
-        # URL realista
+        # URL realista y más larga (ahora soportada por input_width=512)
         protocolo = random.choice(['http://', 'https://'])
-        dominio = random.choice(['example', 'website', 'page', 'site'])
-        ext = random.choice(['.com', '.org', '.net', '.es'])
-        path = f"/{random.choice(['page', 'user', 'product', 'item'])}{random.randint(1,999)}"
-        return f"{protocolo}{dominio}{ext}{path}"
+        subdominio = random.choice(['www.', 'api.', 'blog.', 'shop.', ''])
+        dominio = random.choice(['example', 'website', 'page', 'site', 'amazon', 'google', 'github'])
+        ext = random.choice(['.com', '.org', '.net', '.es', '.io', '.co.uk'])
+        
+        # Generar path más complejo
+        segmentos = ['page', 'user', 'product', 'item', 'category', 'article', 'id']
+        path = f"/{random.choice(segmentos)}/{random.randint(1000,9999)}"
+        
+        # Opcionalmente añadir más profundidad o query params
+        if random.random() > 0.5:
+            path += f"/{random.choice(['details', 'view', 'edit'])}"
+        
+        if random.random() > 0.6:
+            path += f"?id={random.randint(100,999)}&ref={random.choice(['a', 'b', 'c'])}"
+            
+        return f"{protocolo}{subdominio}{dominio}{ext}{path}"
     
     elif tipo == 'iban':
         # IBAN español simulado
@@ -514,7 +526,10 @@ def generar_dataset_realista(
     verbose: bool = True,
     dict_español: str = None,
     dict_ingles: str = None,
-    usar_variaciones: bool = True
+    usar_variaciones: bool = True,
+    longitud_min: int = 3,
+    longitud_max: int = 30,
+    **kwargs
 ) -> List[str]:
     """
     Genera un dataset realista con diferentes tipos de texto.
@@ -612,7 +627,10 @@ def generar_dataset_realista(
             elif tipo == 'lugares':
                 item = random.choice(LUGARES)
             elif tipo == 'palabras_ngramas':
-                longitud = random.randint(4, 10)
+                # Usar longitud variable hasta el máximo permitido
+                l_min = max(4, longitud_min)
+                l_max = min(longitud_max, 20) # N-gramas muy largos pueden ser raros
+                longitud = random.randint(l_min, l_max)
                 item = generar_palabra_con_ngramas(longitud)
             elif tipo == 'palabras_afijos':
                 item = generar_palabra_con_afijos()
@@ -620,9 +638,10 @@ def generar_dataset_realista(
                 item = generar_codigo()
             elif tipo == 'palabras_markov':
                 if modelo_markov:
-                    longitud_min = random.randint(4, 6)
-                    longitud_max = random.randint(8, 12)
-                    item = generar_palabra_markov(modelo_markov, longitud_min, longitud_max, orden=2)
+                    # Usar límites pasados a la función
+                    l_min = max(4, longitud_min)
+                    l_max = min(longitud_max, 25) # Markov muy largo puede degenerar
+                    item = generar_palabra_markov(modelo_markov, longitud_min=l_min, longitud_max=l_max)
                 else:
                     item = generar_palabra_con_ngramas(random.randint(5, 10))
             elif tipo == 'casos_dificiles_ocr':

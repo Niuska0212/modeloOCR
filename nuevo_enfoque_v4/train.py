@@ -264,7 +264,7 @@ def main(config_path=None, pretrained_weights=None):
                 pred = labels_to_text(seq, idx2char)
                 true = ''.join([idx2char[int(k)] for k in val_labels[i] if int(k) != 0])
                 match = "✅" if pred == true else "❌"
-                print(f"     {match} Real: '{true:15s}' | Pred: '{pred:15s}'")
+                print(f"     {match} Real: '{true}' | Pred: '{pred}'")
         
         # Guardar log con métricas de validación
         with open(log_file, 'a') as f:

@@ -174,7 +174,7 @@ def cargar_diccionario_externo(path: str, max_palabras: int = 1000000) -> List[s
         Lista de palabras únicas
     """
     if not os.path.exists(path):
-        print(f"⚠️  Advertencia: No se encontró el diccionario en {path}")
+        print(f"️  Advertencia: No se encontró el diccionario en {path}")
         return []
     
     try:
@@ -188,10 +188,10 @@ def cargar_diccionario_externo(path: str, max_palabras: int = 1000000) -> List[s
                 if palabra and 2 <= len(palabra) <= 15 and palabra.replace('ñ', '').replace('á', '').replace('é', '').replace('í', '').replace('ó', '').replace('ú', '').replace('ü', '').isalpha():
                     palabras.append(palabra)
             
-            print(f"✅ Diccionario cargado: {len(palabras):,} palabras desde {path}")
+            print(f" Diccionario cargado: {len(palabras):,} palabras desde {path}")
             return list(set(palabras))  # Eliminar duplicados
     except Exception as e:
-        print(f"❌ Error al cargar diccionario {path}: {e}")
+        print(f" Error al cargar diccionario {path}: {e}")
         return []
 
 
@@ -570,10 +570,10 @@ def generar_dataset_realista(
     if DICCIONARIO_EXTERNO_ES or PALABRAS_ESPANOL:
         fuente_markov = DICCIONARIO_EXTERNO_ES if DICCIONARIO_EXTERNO_ES else PALABRAS_ESPANOL
         if verbose:
-            print(f"🔧 Construyendo modelo Markov con {len(fuente_markov):,} palabras...")
+            print(f" Construyendo modelo Markov con {len(fuente_markov):,} palabras...")
         modelo_markov = construir_modelo_markov(fuente_markov, orden=2)
         if verbose:
-            print(f"✅ Modelo Markov creado con {len(modelo_markov):,} n-gramas")
+            print(f" Modelo Markov creado con {len(modelo_markov):,} n-gramas")
     
     # Distribución por defecto (optimizada para OCR español con nuevos tipos)
     if distribucion is None:
@@ -602,13 +602,13 @@ def generar_dataset_realista(
     
     if verbose:
         print(f"\n{'='*70}")
-        print(f"🎯 GENERANDO DATASET REALISTA V2.1")
+        print(f" GENERANDO DATASET REALISTA V2.1")
         print(f"{'='*70}")
-        print(f"\n📊 Distribución:")
+        print(f"\n Distribución:")
         for tipo, porcentaje in sorted(distribucion.items(), key=lambda x: -x[1]):
             cant = int(cantidad * porcentaje)
             print(f"   • {tipo:25s}: {porcentaje*100:5.1f}% ({cant:6,} items)")
-        print(f"\n⚙️  Variaciones de texto: {'ACTIVADAS' if usar_variaciones else 'DESACTIVADAS'}")
+        print(f"\n️  Variaciones de texto: {'ACTIVADAS' if usar_variaciones else 'DESACTIVADAS'}")
         print()
     
     dataset = []
@@ -618,7 +618,7 @@ def generar_dataset_realista(
         cant_tipo = int(cantidad * porcentaje)
         
         if verbose:
-            print(f"⏳ Generando {cant_tipo:,} {tipo}...", end=' ')
+            print(f" Generando {cant_tipo:,} {tipo}...", end=' ')
         
         for _ in range(cant_tipo):
             if tipo == 'palabras_espanol':
@@ -670,13 +670,13 @@ def generar_dataset_realista(
             dataset.append(item)
         
         if verbose:
-            print("✅")
+            print("")
     
     # Shuffle final
     random.shuffle(dataset)
     
     if verbose:
-        print(f"\n✨ Dataset generado: {len(dataset):,} items")
+        print(f"\n Dataset generado: {len(dataset):,} items")
         print(f"{'='*70}\n")
     
     return dataset
@@ -685,7 +685,7 @@ def generar_dataset_realista(
 def mostrar_estadisticas_realistas(dataset: List[str]) -> None:
     """Muestra estadísticas del dataset realista."""
     print(f"\n{'='*70}")
-    print(f"📊 ESTADÍSTICAS DEL DATASET REALISTA")
+    print(f" ESTADÍSTICAS DEL DATASET REALISTA")
     print(f"{'='*70}\n")
     
     # Análisis básico
@@ -693,7 +693,7 @@ def mostrar_estadisticas_realistas(dataset: List[str]) -> None:
     unicos = len(set(dataset))
     longitudes = [len(item) for item in dataset]
     
-    print(f"📝 Items:")
+    print(f" Items:")
     print(f"   • Total: {total:,}")
     print(f"   • Únicos: {unicos:,} ({unicos/total*100:.1f}%)")
     print(f"   • Longitud min: {min(longitudes)}")
@@ -701,7 +701,7 @@ def mostrar_estadisticas_realistas(dataset: List[str]) -> None:
     print(f"   • Longitud promedio: {sum(longitudes)/len(longitudes):.2f}")
     
     # Análisis de tipos
-    print(f"\n🔍 Tipos detectados:")
+    print(f"\n Tipos detectados:")
     contiene_numeros = sum(1 for item in dataset if any(c.isdigit() for c in item))
     contiene_letras = sum(1 for item in dataset if any(c.isalpha() for c in item))
     contiene_simbolos = sum(1 for item in dataset if any(c in '/-.:@%' for c in item))
@@ -713,7 +713,7 @@ def mostrar_estadisticas_realistas(dataset: List[str]) -> None:
     print(f"   • Con mayúsculas: {mayusculas:,} ({mayusculas/total*100:.1f}%)")
     
     # Muestra
-    print(f"\n📋 Muestra aleatoria (20 items):")
+    print(f"\n Muestra aleatoria (20 items):")
     muestra = random.sample(dataset, min(20, len(dataset)))
     for i, item in enumerate(muestra, 1):
         print(f"   {i:2d}. {item}")
@@ -737,7 +737,7 @@ def guardar_dataset_realista(
     with open(archivo_path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(dataset))
     
-    print(f"💾 Archivo guardado: {archivo_path.absolute()}")
+    print(f" Archivo guardado: {archivo_path.absolute()}")
     print(f"   Tamaño: {archivo_path.stat().st_size / 1024:.2f} KB")
     
     if mostrar_stats:
@@ -751,7 +751,7 @@ def guardar_dataset_realista(
 def main():
     """Función principal con interfaz CLI."""
     parser = argparse.ArgumentParser(
-        description='🎯 Generador de Palabras Realistas para Dataset OCR V2.1',
+        description=' Generador de Palabras Realistas para Dataset OCR V2.1',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Ejemplos de uso:
@@ -822,7 +822,7 @@ Ejemplos de uso:
     args = parser.parse_args()
     
     print("\n" + "="*70)
-    print("🎯 GENERADOR DE PALABRAS REALISTAS V2.1")
+    print(" GENERADOR DE PALABRAS REALISTAS V2.1")
     print("="*70)
     
     # Generar dataset
@@ -842,8 +842,8 @@ Ejemplos de uso:
         mostrar_stats=not args.no_stats
     )
     
-    print(f"\n✨ ¡Dataset realista generado exitosamente!")
-    print(f"📂 Ubicación: {archivo}\n")
+    print(f"\n ¡Dataset realista generado exitosamente!")
+    print(f" Ubicación: {archivo}\n")
 
 
 if __name__ == "__main__":

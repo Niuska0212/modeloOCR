@@ -4,8 +4,8 @@
 Test de Generalización: Evalúa modelo en 20K muestras NUEVAS
 ============================================================
 Este script verifica si el modelo:
-- ✅ Generaliza bien (alta precisión en datos nuevos)
-- ❌ Solo memorizó (baja precisión en datos nuevos)
+-  Generaliza bien (alta precisión en datos nuevos)
+-  Solo memorizó (baja precisión en datos nuevos)
 """
 
 import yaml
@@ -43,7 +43,7 @@ def edit_distance(s1, s2):
 
 def main():
     print("="*80)
-    print("🧪 TEST DE GENERALIZACIÓN DEL MODELO OCR")
+    print(" TEST DE GENERALIZACIÓN DEL MODELO OCR")
     print("   Evaluando en 20,000 muestras COMPLETAMENTE NUEVAS")
     print("="*80)
     
@@ -63,23 +63,23 @@ def main():
     
     if best_checkpoint.exists():
         checkpoint = best_checkpoint
-        print(f"📦 Usando: {checkpoint}")
+        print(f" Usando: {checkpoint}")
         print(f"   (model_best.weights.h5)")
     elif final_checkpoint.exists():
         checkpoint = final_checkpoint
-        print(f"📦 Usando: {checkpoint}")
+        print(f" Usando: {checkpoint}")
         print(f"   (model_final.weights.h5)")
     else:
         # Fallback para buscar por épocas si no hay best/final
         checkpoints = sorted(list(checkpoint_dir.glob("model_epoch_*.weights.h5")))
         if checkpoints:
             checkpoint = checkpoints[-1]
-            print(f"📦 Usando último checkpoint encontrado: {checkpoint}")
+            print(f" Usando último checkpoint encontrado: {checkpoint}")
         else:
-            print(f"❌ ERROR: No se encontró ningún checkpoint en {checkpoint_dir}")
+            print(f" ERROR: No se encontró ningún checkpoint en {checkpoint_dir}")
             return
     
-    print(f"🔧 Cargando modelo...")
+    print(f" Cargando modelo...")
     
     idx2char, char2idx = build_vocab(mcfg['vocab_chars'], include_blank=True)
     num_classes = len(idx2char)
@@ -92,7 +92,7 @@ def main():
     model = CTCPredModel(base, idx2char, char2idx, blank_index=0)
     base.load_weights(str(checkpoint))
     
-    print("✅ Modelo cargado\n")
+    print(" Modelo cargado\n")
     
     import argparse
     import subprocess
@@ -112,7 +112,7 @@ def main():
     
     # Si no existe o si el usuario lo pide interactivamente
     if not labels_file.exists() and not should_regenerate:
-        print(f"⚠️  No se encontró dataset en {images_dir}")
+        print(f"️  No se encontró dataset en {images_dir}")
         response = input("¿Deseas generarlo ahora? (s/n): ").lower()
         if response == 's':
             should_regenerate = True
@@ -124,7 +124,7 @@ def main():
             should_regenerate = True
 
     if should_regenerate:
-        print("\n🚀 REGENERANDO DATASET DE PRUEBA (20,000 muestras)...")
+        print("\n REGENERANDO DATASET DE PRUEBA (20,000 muestras)...")
         print("   Esto puede tomar unos minutos...")
         
         cmd = [
@@ -133,30 +133,31 @@ def main():
             "--palabras", "20000",
             "--limpiar",
             "--fonts", "fonts",
-            "--longitud-max", "64", # ¡Importante para probar la nueva capacidad!
+            "--fonts", "fonts",
+            "--longitud-max", str(cfg['dataset'].get('max_text_length', 40)), # Usar valor del config
             "--quiet" # Menos ruido
         ]
         
         try:
             subprocess.run(cmd, check=True)
-            print("✅ Dataset regenerado exitosamente\n")
+            print(" Dataset regenerado exitosamente\n")
         except subprocess.CalledProcessError as e:
-            print(f"❌ Error al regenerar dataset: {e}")
+            print(f" Error al regenerar dataset: {e}")
             return
         except FileNotFoundError:
-            print("❌ No se encontró dataset_creator_v2.py en el directorio actual")
+            print(" No se encontró dataset_creator_v2.py en el directorio actual")
             return
 
     if not labels_file.exists():
-        print(f"❌ Error: No existe el archivo de etiquetas {labels_file}")
+        print(f" Error: No existe el archivo de etiquetas {labels_file}")
         return
     
 
     
-    print(f"📁 Dataset de prueba: {test_dataset_dir}")
+    print(f" Dataset de prueba: {test_dataset_dir}")
     
     # Cargar usando OCRDataset
-    print("📊 Cargando dataset de prueba...")
+    print(" Cargando dataset de prueba...")
     dataset = OCRDataset(
         str(labels_file),
         str(images_dir),
@@ -175,7 +176,7 @@ def main():
     # Configurar evaluación
     # Evaluar primero 500 muestras rápido para ver tendencia
     n_quick_test = 500
-    print(f"🚀 FASE 1: Test rápido con {n_quick_test} muestras")
+    print(f" FASE 1: Test rápido con {n_quick_test} muestras")
     print("-" * 80)
     
     correct = 0
@@ -211,7 +212,7 @@ def main():
         
         # Mostrar algunos ejemplos
         if i < 10 or (not is_correct and i < 50):
-            match = "✅" if is_correct else "❌"
+            match = "" if is_correct else ""
             print(f"      {match} '{true_label}' → '{pred_label}' (ED: {ed})")
     
     # Resultados fase 1
@@ -219,24 +220,24 @@ def main():
     quick_cer = (total_char_errors / total_chars) * 100 if total_chars > 0 else 0
     
     print("\n" + "="*80)
-    print("📊 RESULTADOS FASE 1 (Muestra de 500)")
+    print(" RESULTADOS FASE 1 (Muestra de 500)")
     print("="*80)
-    print(f"🎯 Word Accuracy: {quick_accuracy:.2f}% ({correct}/{n_quick_test})")
-    print(f"📝 CER: {quick_cer:.2f}%")
+    print(f" Word Accuracy: {quick_accuracy:.2f}% ({correct}/{n_quick_test})")
+    print(f" CER: {quick_cer:.2f}%")
     print("="*80)
     
     # Decisión de continuar
     if quick_accuracy < 50:
-        print("\n⚠️  ALERTA: Accuracy < 50% en test rápido")
+        print("\n️  ALERTA: Accuracy < 50% en test rápido")
         print("   El modelo parece estar memorizando y NO generalizando bien.")
         print("   ¿Continuar con evaluación completa? (esto tomará ~30 min)")
         response = input("   Continuar [s/N]: ").lower()
         if response != 's':
-            print("\n❌ Evaluación cancelada")
+            print("\n Evaluación cancelada")
             return
     
     # FASE 2: Evaluación completa
-    print(f"\n🚀 FASE 2: Evaluación completa en {total_samples} muestras")
+    print(f"\n FASE 2: Evaluación completa en {total_samples} muestras")
     print(f"   (Esto tomará aproximadamente {total_samples/150/60:.1f} minutos)")
     print("-" * 80)
     
@@ -308,37 +309,37 @@ def main():
     elapsed_total = time.time() - start_time
     
     print("\n" + "="*80)
-    print("🏆 RESULTADOS FINALES - TEST DE GENERALIZACIÓN")
+    print(" RESULTADOS FINALES - TEST DE GENERALIZACIÓN")
     print("="*80)
-    print(f"📊 Muestras evaluadas:    {total_samples_evaluated}")
-    print(f"✅ Predicciones correctas: {total_correct}")
-    print(f"❌ Predicciones erróneas:  {total_samples_evaluated - total_correct}")
-    print(f"\n🎯 Word Accuracy:  {final_accuracy:.2f}%")
-    print(f"📝 CER:            {final_cer:.2f}%")
-    print(f"⏱️  Tiempo total:   {elapsed_total/60:.1f} minutos")
-    print(f"⚡ Velocidad:       {total_samples_evaluated/elapsed_total:.1f} imágenes/segundo")
+    print(f" Muestras evaluadas:    {total_samples_evaluated}")
+    print(f" Predicciones correctas: {total_correct}")
+    print(f" Predicciones erróneas:  {total_samples_evaluated - total_correct}")
+    print(f"\n Word Accuracy:  {final_accuracy:.2f}%")
+    print(f" CER:            {final_cer:.2f}%")
+    print(f"️  Tiempo total:   {elapsed_total/60:.1f} minutos")
+    print(f" Velocidad:       {total_samples_evaluated/elapsed_total:.1f} imágenes/segundo")
     print("="*80)
     
     # Interpretación
-    print("\n📈 INTERPRETACIÓN DE RESULTADOS:")
+    print("\n INTERPRETACIÓN DE RESULTADOS:")
     print("-" * 80)
     if final_accuracy >= 95:
-        print("🎉 EXCELENTE - El modelo generaliza muy bien!")
+        print(" EXCELENTE - El modelo generaliza muy bien!")
         print("   El modelo NO memorizó, aprendió patrones reales de OCR.")
     elif final_accuracy >= 85:
-        print("✅ BUENO - El modelo generaliza bien")
+        print(" BUENO - El modelo generaliza bien")
         print("   Hay espacio para mejorar, pero el aprendizaje es sólido.")
     elif final_accuracy >= 70:
-        print("⚠️  REGULAR - Generalización limitada")
+        print("️  REGULAR - Generalización limitada")
         print("   El modelo puede estar sobre-ajustado al dataset de entrenamiento.")
     else:
-        print("❌ MALO - El modelo NO generaliza")
+        print(" MALO - El modelo NO generaliza")
         print("   El modelo memorizó el dataset y no aprendió patrones generales.")
         print("   Recomendación: Aumentar variedad del dataset, data augmentation.")
     print("="*80)
     
     # Accuracy por longitud
-    print("\n📏 Accuracy por longitud de palabra:")
+    print("\n Accuracy por longitud de palabra:")
     summary_path = results_dir / 'accuracy_by_length.csv'
     with open(summary_path, 'w', newline='', encoding='utf-8') as csvfile:
         writer = csv.writer(csvfile)
@@ -350,10 +351,10 @@ def main():
             print(f"   Longitud {length:2d}: {acc:6.2f}% ({correct}/{total})")
             writer.writerow([length, correct, total, f"{acc:.2f}"])
     
-    print(f"\n✅ Resultados guardados en:")
+    print(f"\n Resultados guardados en:")
     print(f"   - {csv_path}")
     print(f"   - {summary_path}")
-    print("\n🏁 Evaluación completada!")
+    print("\n Evaluación completada!")
     print("="*80)
 
 if __name__ == '__main__':

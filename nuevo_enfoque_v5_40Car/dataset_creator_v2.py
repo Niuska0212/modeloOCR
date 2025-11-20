@@ -40,7 +40,7 @@ try:
     GENERADOR_DISPONIBLE = True
 except ImportError:
     GENERADOR_DISPONIBLE = False
-    print("⚠️  Generador de palabras no disponible, usar archivo de palabras")
+    print("️  Generador de palabras no disponible, usar archivo de palabras")
 
 
 # ==================== CONFIGURACIÓN ====================
@@ -69,7 +69,7 @@ DEFAULT_CONFIG = {
     'use_random_words': True,
     'seed': None,
     'verbose': True,
-    # 🔥 NUEVAS OPCIONES DE VARIABILIDAD
+    #  NUEVAS OPCIONES DE VARIABILIDAD
     'augmentation': {
         'enable': True,
         'rotation_range': 3,          # ±3 grados de rotación
@@ -258,7 +258,7 @@ def cargar_o_generar_palabras(
             verbose=False
         )
         
-        logging.info(f"✅ {len(palabras)} palabras aleatorias generadas")
+        logging.info(f" {len(palabras)} palabras aleatorias generadas")
         return palabras
     
     elif archivo_palabras and os.path.exists(archivo_palabras):
@@ -275,7 +275,7 @@ def cargar_o_generar_palabras(
             if len(palabras) > cantidad:
                 palabras = random.sample(palabras, cantidad)
             
-            logging.info(f"✅ {len(palabras)} palabras cargadas desde archivo")
+            logging.info(f" {len(palabras)} palabras cargadas desde archivo")
             return palabras
         
         except Exception as e:
@@ -463,7 +463,7 @@ def generar_imagen_texto(
     except Exception as e:
         raise RuntimeError(f"Error al cargar fuente {font_path}: {e}")
     
-    # 🎨 VARIACIÓN 1: Simular bold/italic
+    #  VARIACIÓN 1: Simular bold/italic
     font_var_cfg = aug_cfg.get('font_variations', {})
     simulate_bold = (
         font_var_cfg.get('enable_bold_simulation', False) and
@@ -474,7 +474,7 @@ def generar_imagen_texto(
         random.random() < font_var_cfg.get('italic_probability', 0)
     )
     
-    # 🎨 VARIACIÓN 9: Espaciado variable (Tracking)
+    #  VARIACIÓN 9: Espaciado variable (Tracking)
     spacing = 0
     if enable_aug and random.random() < aug_cfg.get('spacing_probability', 0):
         spacing_range = aug_cfg.get('spacing_range', (-1, 3))
@@ -485,12 +485,12 @@ def generar_imagen_texto(
         texto, font, padding, spacing
     )
     
-    # 🧠 SMART PADDING: Asegurar ancho mínimo (512px) para evitar distorsión en resize
+    #  SMART PADDING: Asegurar ancho mínimo (512px) para evitar distorsión en resize
     min_width = aug_cfg.get('min_width', 512)
     if width < min_width:
         width = min_width
     
-    # 🎨 VARIACIÓN 2: Tipo de fondo
+    #  VARIACIÓN 2: Tipo de fondo
     bg_gradient = enable_aug and random.random() < aug_cfg.get('bg_gradient', 0)
     bg_texture = enable_aug and random.random() < aug_cfg.get('bg_texture', 0)
     
@@ -520,35 +520,35 @@ def generar_imagen_texto(
     # Dibujar texto con espaciado
     draw_text_with_spacing(draw, (x, y), texto, font, text_color, spacing)
     
-    # 🎨 VARIACIÓN 3: Simular bold (dibujar texto desplazado ligeramente)
+    #  VARIACIÓN 3: Simular bold (dibujar texto desplazado ligeramente)
     if simulate_bold:
         for offset_x, offset_y in [(1, 0), (0, 1), (1, 1)]:
             draw_text_with_spacing(draw, (x + offset_x, y + offset_y), texto, font, text_color, spacing)
     
-    # 🎨 VARIACIÓN 4: Simular italic con shear
+    #  VARIACIÓN 4: Simular italic con shear
     if simulate_italic and enable_aug:
         shear_amount = random.uniform(0.1, 0.2)
         img = aplicar_shear(img, shear_amount)
     
-    # 🎨 VARIACIÓN 5: Rotación leve
+    #  VARIACIÓN 5: Rotación leve
     if enable_aug and 'rotation_range' in aug_cfg:
         rotation_range = aug_cfg['rotation_range']
         if rotation_range > 0:
             angulo = random.uniform(-rotation_range, rotation_range)
             img = aplicar_rotacion(img, angulo)
     
-    # 🎨 VARIACIÓN 6: Blur
+    #  VARIACIÓN 6: Blur
     if enable_aug and random.random() < aug_cfg.get('blur_probability', 0):
         blur_range = aug_cfg.get('blur_radius_range', (0.5, 2.0))
         blur_radius = random.uniform(*blur_range)
         img = aplicar_blur(img, blur_radius)
     
-    # 🎨 VARIACIÓN 7: Ruido
+    #  VARIACIÓN 7: Ruido
     if enable_aug and random.random() < aug_cfg.get('noise_probability', 0):
         noise_intensity = aug_cfg.get('noise_intensity', 0.03)
         img = aplicar_ruido(img, noise_intensity)
     
-    # 🎨 VARIACIÓN 8: Ajustes de brillo y contraste
+    #  VARIACIÓN 8: Ajustes de brillo y contraste
     if enable_aug:
         brightness_range = aug_cfg.get('brightness_range', (1.0, 1.0))
         contrast_range = aug_cfg.get('contrast_range', (1.0, 1.0))
@@ -591,7 +591,7 @@ class DatasetCreator:
         self.font_paths = validar_directorio_fonts(str(self.font_dir))
         validar_output_dir(str(self.output_dir))
         
-        self.logger.info(f"✅ Dataset Creator inicializado")
+        self.logger.info(f" Dataset Creator inicializado")
         self.logger.info(f"   • Fuentes disponibles: {len(self.font_paths)}")
         self.logger.info(f"   • Output: {self.output_dir}")
         
@@ -621,7 +621,7 @@ class DatasetCreator:
             Diccionario con estadísticas de generación
         """
         self.logger.info("\n" + "="*60)
-        self.logger.info("🚀 INICIANDO GENERACIÓN DE DATASET")
+        self.logger.info(" INICIANDO GENERACIÓN DE DATASET")
         self.logger.info("="*60)
         
         # Limpiar si se solicita
@@ -644,7 +644,7 @@ class DatasetCreator:
             fechas = generar_fechas_aleatorias(
                 self.config['cantidad_fechas']
             )
-            self.logger.info(f"✅ {len(fechas)} fechas generadas")
+            self.logger.info(f" {len(fechas)} fechas generadas")
         
         # Generar imágenes
         labels_file = self.output_dir / 'labels.txt'
@@ -653,7 +653,7 @@ class DatasetCreator:
         existing_images = list(self.output_dir.glob('*.png'))
         count = len(existing_images) if not limpiar else 0
         
-        self.logger.info(f"\n📝 Generando imágenes...")
+        self.logger.info(f"\n Generando imágenes...")
         self.logger.info(f"   • Total textos: {len(palabras) + len(fechas)}")
         self.logger.info(f"   • Contador inicial: {count}")
         
@@ -677,7 +677,7 @@ class DatasetCreator:
             )
         
         self.logger.info("\n" + "="*60)
-        self.logger.info("✅ GENERACIÓN COMPLETADA")
+        self.logger.info(" GENERACIÓN COMPLETADA")
         self.logger.info("="*60)
         self._mostrar_estadisticas()
         
@@ -705,13 +705,13 @@ class DatasetCreator:
         total = len(textos)
         errores_batch = 0
         
-        self.logger.info(f"\n🔤 Generando {total} imágenes de {tipo}s...")
+        self.logger.info(f"\n Generando {total} imágenes de {tipo}s...")
         
         for i, texto in enumerate(textos, 1):
             try:
                 # Enforce max length
                 if len(texto) > 40:
-                    # self.logger.warning(f"   ⚠️  Texto muy largo ({len(texto)} chars): '{texto}' -> Truncando a 40")
+                    # self.logger.warning(f"   ️  Texto muy largo ({len(texto)} chars): '{texto}' -> Truncando a 40")
                     texto = texto[:40]
 
                 # Seleccionar fuente y tamaño aleatorios
@@ -762,12 +762,12 @@ class DatasetCreator:
                     )
             
             except Exception as e:
-                self.logger.error(f"   ❌ Error generando '{texto}': {e}")
+                self.logger.error(f"    Error generando '{texto}': {e}")
                 errores_batch += 1
                 self.stats['errores'] += 1
         
         if errores_batch > 0:
-            self.logger.warning(f"   ⚠️  {errores_batch} errores en este batch")
+            self.logger.warning(f"   ️  {errores_batch} errores en este batch")
         
         return count
     
@@ -783,7 +783,7 @@ class DatasetCreator:
         # Guardar en stats
         self.stats['tamano_total_mb'] = total_size_mb
         
-        self.logger.info(f"\n📊 ESTADÍSTICAS:")
+        self.logger.info(f"\n ESTADÍSTICAS:")
         self.logger.info(f"   • Imágenes generadas: {self.stats['imagenes_generadas']}")
         self.logger.info(f"   • Palabras: {self.stats['palabras_procesadas']}")
         self.logger.info(f"   • Fechas: {self.stats['fechas_procesadas']}")
@@ -915,7 +915,7 @@ def main():
     # Configurar seed global si se especifica
     if args.seed is not None:
         random.seed(args.seed)
-        logger.info(f"🎲 Seed configurado: {args.seed}")
+        logger.info(f" Seed configurado: {args.seed}")
     
     # Preparar configuración
     config = {
@@ -937,16 +937,16 @@ def main():
             logger=logger
         )
         
-        # 🔧 CARGAR PALABRAS SI SE PROPORCIONA ARCHIVO
+        #  CARGAR PALABRAS SI SE PROPORCIONA ARCHIVO
         palabras_custom = None
         if args.archivo_palabras:
             if os.path.exists(args.archivo_palabras):
-                logger.info(f"📂 Cargando palabras desde: {args.archivo_palabras}")
+                logger.info(f" Cargando palabras desde: {args.archivo_palabras}")
                 with open(args.archivo_palabras, 'r', encoding='utf-8') as f:
                     palabras_custom = [line.strip() for line in f if line.strip()]
-                logger.info(f"✅ {len(palabras_custom):,} palabras cargadas del archivo")
+                logger.info(f" {len(palabras_custom):,} palabras cargadas del archivo")
             else:
-                logger.error(f"❌ No existe el archivo: {args.archivo_palabras}")
+                logger.error(f" No existe el archivo: {args.archivo_palabras}")
                 sys.exit(1)
         
         # Generar dataset
@@ -955,16 +955,16 @@ def main():
             limpiar=args.limpiar
         )
         
-        logger.info("\n✨ ¡Proceso completado exitosamente!")
+        logger.info("\n ¡Proceso completado exitosamente!")
         
     except ValidationError as e:
-        logger.error(f"\n❌ Error de validación: {e}")
+        logger.error(f"\n Error de validación: {e}")
         sys.exit(1)
     except KeyboardInterrupt:
-        logger.warning("\n\n⚠️  Proceso interrumpido por el usuario")
+        logger.warning("\n\n️  Proceso interrumpido por el usuario")
         sys.exit(1)
     except Exception as e:
-        logger.error(f"\n❌ Error inesperado: {e}")
+        logger.error(f"\n Error inesperado: {e}")
         import traceback
         traceback.print_exc()
         sys.exit(1)

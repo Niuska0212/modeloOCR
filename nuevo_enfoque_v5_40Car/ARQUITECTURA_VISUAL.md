@@ -1,4 +1,4 @@
-# 🎨 Visualización de la Arquitectura - Modelo OCR Aether
+#  Visualización de la Arquitectura - Modelo OCR Aether
 
 ## Diagrama de Flujo Completo
 
@@ -59,7 +59,7 @@
 │  │  Input:  (batch, 8, 64, 64)                                    │    │
 │  │  Output: (batch, 8, 64, 128)                                   │    │
 │  │                                                                  │    │
-│  │  MaxPool2D(2x1)  ⬅️ Solo reduce altura                         │    │
+│  │  MaxPool2D(2x1)  ️ Solo reduce altura                         │    │
 │  │  Output: (batch, 4, 64, 128)                                   │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 │  Función: Features de alto nivel (partes de caracteres)                │
@@ -128,13 +128,13 @@
 │  ┌────────────────────────────────────────────────────────────────┐    │
 │  │  Dense(75, activation='linear')                                 │    │
 │  │  Input:  (batch, 64, 256)                                      │    │
-│  │  Output: (batch, 64, 75)  ⬅️ Logits                            │    │
+│  │  Output: (batch, 64, 75)  ️ Logits                            │    │
 │  │          └─────┘  └───┘                                        │    │
 │  │          64 pasos  75 clases                                    │    │
 │  │          temporales (alphabet)                                  │    │
 │  │                                                                  │    │
 │  │  Softmax: Convierte logits a probabilidades                     │    │
-│  │  Output: (batch, 64, 75)  ⬅️ Probabilidades                    │    │
+│  │  Output: (batch, 64, 75)  ️ Probabilidades                    │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────────────┘
                                     │
@@ -376,7 +376,7 @@ Eliminar blanks:
 [H, O, L, A]
 
 Resultado final:
-"HOLA" ✅
+"HOLA" 
 ```
 
 ---
@@ -398,7 +398,7 @@ Resultado final:
      ↓ Dense (sin contexto)
 ┌─────────────────────────────────────────────┐
 │  Predicciones:                              │
-│  Posición 10: 'H' o 'I' o 'l'? 🤔         │
+│  Posición 10: 'H' o 'I' o 'l'?          │
 │  (sin contexto, difícil distinguir)         │
 └─────────────────────────────────────────────┘
 ```
@@ -416,7 +416,7 @@ Resultado final:
      ↓ LSTM (con contexto bidireccional)
 ┌─────────────────────────────────────────────┐
 │  Predicciones:                              │
-│  Posición 10: 'H' ✅                        │
+│  Posición 10: 'H'                         │
 │  (sabe que viene O después, no I ni l)      │
 │  (sabe que no vino nada antes)              │
 └─────────────────────────────────────────────┘

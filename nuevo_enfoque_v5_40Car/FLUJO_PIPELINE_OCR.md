@@ -1,6 +1,6 @@
-# 🔄 Flujo de Trabajo del Pipeline OCR
+#  Flujo de Trabajo del Pipeline OCR
 
-## 📋 Resumen del Pipeline Actual
+##  Resumen del Pipeline Actual
 
 ```
 pipe_limpio.py (orquestador)
@@ -14,7 +14,7 @@ pipe_limpio.py (orquestador)
 
 ---
 
-## 🎯 Paso a Paso Detallado
+##  Paso a Paso Detallado
 
 ### **PASO 1: Generar Labels (Palabras Realistas)**
 
@@ -37,7 +37,7 @@ subprocess.run(
 )
 ```
 
-**✅ SOLUCIÓN: Modificar para usar diccionarios:**
+** SOLUCIÓN: Modificar para usar diccionarios:**
 ```python
 subprocess.run(
     [sys.executable, "generador_palabras_realistas.py", 
@@ -72,7 +72,7 @@ subprocess.run([
 ], cwd=str(dataset_creator_dir))
 ```
 
-**⚠️ PROBLEMA DETECTADO:**
+**️ PROBLEMA DETECTADO:**
 El `dataset_creator_v2.py` tiene un **import incorrecto** en la línea 35-38:
 ```python
 from generador_palabras_realistas import (
@@ -80,7 +80,7 @@ from generador_palabras_realistas import (
 )
 ```
 
-**✅ SOLUCIÓN: Simplemente NO SE USA** porque `pipe_limpio.py` genera el archivo `labels.txt` primero y luego `dataset_creator_v2.py` lo lee con `--archivo-palabras`. El import es innecesario para tu flujo actual.
+** SOLUCIÓN: Simplemente NO SE USA** porque `pipe_limpio.py` genera el archivo `labels.txt` primero y luego `dataset_creator_v2.py` lo lee con `--archivo-palabras`. El import es innecesario para tu flujo actual.
 
 ---
 
@@ -112,7 +112,7 @@ training:
 
 ---
 
-## 🔧 Modificaciones Necesarias
+##  Modificaciones Necesarias
 
 ### **1. Actualizar `pipe_limpio.py`** (RECOMENDADO)
 
@@ -165,7 +165,7 @@ GENERADOR_DISPONIBLE = False
 
 ---
 
-## 🚀 Cómo Ejecutar el Pipeline Completo
+##  Cómo Ejecutar el Pipeline Completo
 
 ### **Opción A: Pipeline Automático (Recomendado)**
 
@@ -175,10 +175,10 @@ python3 pipe_limpio.py
 ```
 
 **Qué hará:**
-1. ✅ Generar 50,000 labels (con diccionarios si modificaste `pipe_limpio.py`)
-2. ✅ Crear 50,000 imágenes PNG
-3. ✅ Entrenar modelo durante 100 épocas
-4. ✅ Guardar checkpoints y logs
+1.  Generar 50,000 labels (con diccionarios si modificaste `pipe_limpio.py`)
+2.  Crear 50,000 imágenes PNG
+3.  Entrenar modelo durante 100 épocas
+4.  Guardar checkpoints y logs
 
 ---
 
@@ -205,7 +205,7 @@ python3 train.py
 
 ---
 
-## ✅ Checklist de Verificación
+##  Checklist de Verificación
 
 Antes de ejecutar el pipeline completo:
 
@@ -225,7 +225,7 @@ Antes de ejecutar el pipeline completo:
 
 ---
 
-## 📊 Salida Esperada
+##  Salida Esperada
 
 ```
 dataset_entrenamiento/
@@ -243,7 +243,7 @@ dataset_entrenamiento/
 
 ---
 
-## 🎯 Mejoras vs Versión Anterior
+##  Mejoras vs Versión Anterior
 
 | Aspecto | Antes | Ahora (Con Diccionarios) |
 |---------|-------|--------------------------|
@@ -255,7 +255,7 @@ dataset_entrenamiento/
 
 ---
 
-## ⏱️ Tiempo Estimado
+## ️ Tiempo Estimado
 
 | Fase | Dataset 50K | Dataset 20K |
 |------|-------------|-------------|

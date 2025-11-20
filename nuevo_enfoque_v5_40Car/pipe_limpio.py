@@ -89,10 +89,10 @@ def main():
             # Añadir diccionarios si existen
             if dict_es_path.exists():
                 cmd.extend(["--dict-es", str(dict_es_path)])
-                print(f"   ✅ Usando diccionario español: {dict_es_path.name}")
+                print(f"    Usando diccionario español: {dict_es_path.name}")
             if dict_en_path.exists():
                 cmd.extend(["--dict-en", str(dict_en_path)])
-                print(f"   ✅ Usando diccionario inglés: {dict_en_path.name}")
+                print(f"    Usando diccionario inglés: {dict_en_path.name}")
             
             result = subprocess.run(cmd, cwd=str(generador_dir))
             if result.returncode != 0:
@@ -111,13 +111,13 @@ def main():
         # Añadir diccionarios si existen
         if dict_es_path.exists():
             cmd.extend(["--dict-es", str(dict_es_path)])
-            print(f"   ✅ Usando diccionario español: {dict_es_path.name}")
+            print(f"    Usando diccionario español: {dict_es_path.name}")
         else:
             print(f"   ℹ️  No se encontró {dict_es_path.name} (usando vocabulario interno)")
             
         if dict_en_path.exists():
             cmd.extend(["--dict-en", str(dict_en_path)])
-            print(f"   ✅ Usando diccionario inglés: {dict_en_path.name}")
+            print(f"    Usando diccionario inglés: {dict_en_path.name}")
         else:
             print(f"   ℹ️  No se encontró {dict_en_path.name} (usando vocabulario interno)")
         

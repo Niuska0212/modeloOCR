@@ -24,14 +24,52 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QPixmap, QImage, QIntValidator
 from PySide6.QtCore import Qt, Signal, Slot, QSize
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
+import yaml
+import tensorflow as tf
+# Forzar uso de CPU para evitar conflictos con el entrenamiento en background
+try:
+    tf.config.set_visible_devices([], 'GPU')
+    print(" Configurado para usar SOLO CPU")
+except Exception as e:
+    print(f" Advertencia al configurar CPU: {e}")
+
+from pathlib import Path
+
+# Importar módulos del proyecto
+from model import build_crnn, CTCPredModel
+from utils import build_vocab, labels_to_text, ctc_greedy_decoder
 
 # --- CLASE DE SIMULACIÓN OCR Y CÁLCULO DE MÉTRICAS ---
 class OCRMetrics:
-    # Clase para simular el motor OCR y calcular métricas.
+    # Clase para manejar el motor OCR real y calcular métricas.
     
-    def __init__(self, weights_path="model_final.weights.h5"):
-        print(f"SIMULACIÓN: Cargando modelo desde {weights_path}...")
-        self.is_loaded = True
+    def __init__(self, config_path="config.yaml"):
+        print(f"INICIALIZANDO MOTOR OCR REAL...")
+        
+        # 1. Cargar Configuración
+        self.config = yaml.safe_load(open(config_path, 'r', encoding='utf-8'))
+        self.mcfg = self.config['model']
+        
+        # 2. Construir Vocabulario
+        self.idx2char, self.char2idx = build_vocab(self.mcfg['vocab_chars'], include_blank=self.mcfg['include_blank'])
+        self.num_classes = len(self.idx2char)
+        
+        # 3. Construir Modelo
+        self.input_shape = (self.mcfg['input_height'], self.mcfg['input_width'], self.mcfg['channels'])
+        self.base_model = build_crnn(self.input_shape, self.num_classes)
+        self.model = CTCPredModel(self.base_model, self.idx2char, self.char2idx)
+        
+        # 4. Cargar Pesos
+        checkpoint_dir = Path(self.config['training']['checkpoint_dir'])
+        weights_path = checkpoint_dir / 'model_best.weights.h5'
+        
+        if weights_path.exists():
+            print(f" Cargando pesos desde: {weights_path}")
+            self.base_model.load_weights(str(weights_path))
+            self.is_loaded = True
+        else:
+            print(f" ERROR: No se encontraron pesos en {weights_path}")
+            self.is_loaded = False
 
     def edit_distance(self, s1, s2):
         """Calcula la Distancia de Edición (Levenshtein) para el CER."""
@@ -46,47 +84,46 @@ class OCRMetrics:
                 dp[i][j] = min(dp[i-1][j] + 1, dp[i][j-1] + 1, dp[i-1][j-1] + cost)
         return dp[la][lb]
 
+    def predict(self, image_path_or_pil):
+        """
+        Realiza inferencia real sobre una imagen.
+        """
+        if not self.is_loaded:
+            return "ERROR_MODELO_NO_CARGADO"
+
+        # Preprocesamiento de imagen
+        if isinstance(image_path_or_pil, str):
+            img = tf.io.read_file(image_path_or_pil)
+            img = tf.io.decode_png(img, channels=1)
+        else:
+            # Convertir PIL a Tensor
+            img = image_path_or_pil.convert('L') # Grayscale
+            img = np.array(img)
+            img = np.expand_dims(img, axis=-1) # [H, W, 1]
+            img = tf.convert_to_tensor(img, dtype=tf.uint8)
+
+        # Resize y Normalización (igual que en dataloader)
+        img = tf.image.resize(img, [self.mcfg['input_height'], self.mcfg['input_width']])
+        img = tf.cast(img, tf.float32) / 255.0
+        
+        # Batch dimension
+        images = tf.expand_dims(img, axis=0) # [1, H, W, C]
+
+        # Inferencia
+        logits = self.base_model(images, training=False)
+        input_lengths = tf.constant([logits.shape[1]], dtype=tf.int32)
+        decoded = ctc_greedy_decoder(logits, input_lengths)
+        pred_text = labels_to_text(decoded[0], self.idx2char)
+        
+        return pred_text
+
     def simulate_ocr(self, ground_truth, corruption_level=0.5):
         """
-        Simula la inferencia OCR con errores controlados.
-        Si 'ground_truth' está vacío, devuelve una predicción genérica.
+        MÉTODO DEPRECADO: Mantenido por compatibilidad, pero ahora llama a predict si es posible.
+        Si se pasa una imagen (path o PIL) en lugar de ground_truth, hace predicción real.
         """
-        
-        # Si no hay Ground Truth, simula una predicción genérica y simple (predicción 'realista')
-        if not ground_truth:
-            return random.choice(["TEXTO", "IMAGEN", "DIGITO", "EJEMPLO"])
-            
-        predicted_text = ground_truth.upper()
-        
-        # Simulación de un modelo débil (sustituciones comunes en OCR)
-        error_map = {'O': '0', 'L': '1', 'H': 'N', 'A': '4', 'S': '5', 'T': '7'}
-        
-        # El nivel de corrupción (0.0 a 1.0) influye en la probabilidad de error
-        error_prob = 0.05 + (0.3 * corruption_level) 
-
-        # Usar while loop para manejar modificaciones de longitud de forma segura
-        i = 0
-        while i < len(predicted_text):
-            char = predicted_text[i]
-            
-            if random.random() < error_prob:
-                if error_map.get(char) and random.random() < 0.6:
-                    # Sustitución (La longitud no cambia)
-                    predicted_text = predicted_text[:i] + error_map[char] + predicted_text[i+1:]
-                elif random.random() < 0.2:
-                    # Eliminación (omisión de carácter)
-                    if len(predicted_text) > 0: 
-                        predicted_text = predicted_text[:i] + predicted_text[i+1:]
-                        continue # No incrementar 'i'
-            
-            i += 1 # Incrementar solo si no hubo eliminación
-            
-        # Asegurarse de que no devuelva una cadena vacía
-        if not predicted_text:
-            # Si se corrompió completamente, devuelve una predicción mínima
-            return random.choice(["O", "I", "S"]) 
-            
-        return predicted_text
+        # Hack para compatibilidad: si ground_truth parece una ruta o objeto imagen, predecir
+        return self.predict(ground_truth)
     
     def evaluate(self, ground_truth, predicted_word):
         """
@@ -158,11 +195,18 @@ class GeneratorWidget(QWidget):
         self.ocr_engine = ocr_engine
         self.current_pil_image = None
         
-        # Intentar cargar una fuente simple y genérica
+        # Intentar cargar una fuente del directorio 'fonts' si existe
         self.font = None
         try:
-            # Opción 1: Fuente TrueType (Recomendada si está disponible)
-            self.font = ImageFont.truetype("arial.ttf", 60)
+            # Buscar fuentes en ./fonts
+            font_dir = Path("fonts")
+            font_path = "arial.ttf" # Default fallback
+            if font_dir.exists():
+                fonts = list(font_dir.glob("*.ttf")) + list(font_dir.glob("*.otf"))
+                if fonts:
+                    font_path = str(fonts[0]) # Usar la primera fuente encontrada
+            
+            self.font = ImageFont.truetype(font_path, 32) # Tamaño 32 para acercarse al target
         except IOError:
             # Opción 2: Fallback a la fuente por defecto
             self.font = ImageFont.load_default()
@@ -179,9 +223,9 @@ class GeneratorWidget(QWidget):
         controls_layout = QGridLayout(controls_group)
         
         # Entrada de Palabra
-        self.word_input = QLineEdit("BIOPROCESO") # Valor inicial que coincide con tu ejemplo
-        self.word_input.setMaxLength(10)
-        self.word_input.setPlaceholderText("Máx 10 caracteres simples")
+        self.word_input = QLineEdit("BIOPROCESO") 
+        self.word_input.setMaxLength(40) # AUMENTADO A 40
+        self.word_input.setPlaceholderText("Máx 40 caracteres")
         controls_layout.addWidget(QLabel("Palabra a generar (Simple):"), 0, 0)
         controls_layout.addWidget(self.word_input, 0, 1)
 
@@ -212,8 +256,8 @@ class GeneratorWidget(QWidget):
             row += 1
 
         # Botones
-        self.generate_btn = QPushButton("Generar Imagen 🎨")
-        self.save_btn = QPushButton("Guardar como PNG (TEST_IMAGES) 💾")
+        self.generate_btn = QPushButton("Generar Imagen ")
+        self.save_btn = QPushButton("Guardar como PNG (TEST_IMAGES) ")
         self.save_btn.setEnabled(False)
         
         controls_layout.addWidget(self.generate_btn, row, 0, 1, 2)
@@ -255,10 +299,12 @@ class GeneratorWidget(QWidget):
             self.generate_and_display_image()
 
     def word_changed(self, text):
-        # Limitar a caracteres simples para simular las capacidades del modelo
-        simple_text = "".join(c for c in text.upper() if c.isalnum())
-        if text != simple_text:
-            self.word_input.setText(simple_text)
+        # Permitir todos los caracteres, solo limpiar espacios extra
+        # El modelo debe ser capaz de manejar lo que esté en su vocabulario
+        clean_text = text # No filtrar agresivamente
+        
+        # Solo si quieres forzar mayúsculas (opcional, depende del modelo)
+        # clean_text = text.upper() 
         
         self.generate_and_display_image()
 
@@ -271,54 +317,53 @@ class GeneratorWidget(QWidget):
             self.current_pil_image = None
             return
 
-        # 1. Crear imagen base PIL
-        img_w, img_h = 400, 150
-        img = Image.new('RGB', (img_w, img_h), color='white')
-        draw = ImageDraw.Draw(img)
-
-        # 2. Aplicar Transformaciones (Rotación y Contraste)
-        rotation_val = self.sliders['rotation'][0].value()
-        contrast_val = self.sliders['contrast'][0].value() / 100.0 * 2.0 # 0.0 a 2.0
-
-        # --- CÁLCULO DE TAMAÑO DE TEXTO COMPATIBLE ---
+        # --- CÁLCULO DE TAMAÑO Y SMART PADDING (Igual que dataset_creator) ---
+        # Necesitamos un objeto draw dummy para medir texto
+        dummy_img = Image.new('RGB', (1, 1))
+        dummy_draw = ImageDraw.Draw(dummy_img)
+        
         try:
-            # Opción 1: Usa textlength (más moderno y preciso para el ancho)
-            text_w = draw.textlength(text, font=self.font)
-            text_h = 60 # Altura aproximada del texto de 60pt
+            text_w = dummy_draw.textlength(text, font=self.font)
+            # Estimación de altura (ascent + descent)
+            ascent, descent = self.font.getmetrics()
+            text_h = ascent + descent
         except (AttributeError, NotImplementedError):
-            # Opción 2: Fallback a textsize (compatible con load_default)
-            text_w, text_h = draw.textsize(text, font=self.font)
+            text_w, text_h = dummy_draw.textsize(text, font=self.font)
+
+        # Configuración de Padding y Tamaño Mínimo (Smart Padding)
+        padding = 10
+        min_width = 512 # Coincidir con config.yaml input_width
+        
+        # Calcular dimensiones finales
+        final_w = max(int(text_w + padding * 2), min_width)
+        final_h = int(text_h + padding * 2)
+        
+        # Asegurar altura mínima razonable (e.g. 64px) para que no quede muy "flaco"
+        final_h = max(final_h, 64)
+
+        # Crear imagen con el tamaño correcto
+        img = Image.new('RGB', (final_w, final_h), color='white')
+        draw = ImageDraw.Draw(img)
 
         # 3. Dibujar y Aplicar Contraste
         
         # Calcular posición para centrar el texto
-        x = (img_w - text_w) / 2
-        y = (img_h - text_h) / 2
+        x = (final_w - text_w) / 2
+        y = (final_h - text_h) / 2
 
-        # Aplicar contraste (oscurecer/aclarar texto)
-        # fill_level: 0 (negro) a 255 (blanco). Mayor contraste -> más cerca de 0
-        contrast_factor = self.sliders['contrast'][0].value() / 100.0 # 0.0 a 1.0
-        fill_level = int(255 * (1 - (contrast_factor * 0.8 + 0.2))) # 20% a 100% oscuridad
+        # Aplicar contraste
+        contrast_factor = self.sliders['contrast'][0].value() / 100.0
+        fill_level = int(255 * (1 - (contrast_factor * 0.8 + 0.2)))
         
         draw.text((x, y), text, font=self.font, fill=(fill_level, fill_level, fill_level))
         
         # 4. Aplicar Rotación
+        rotation_val = self.sliders['rotation'][0].value()
         if abs(rotation_val) > 0.1:
-            # Rotar la imagen, expandiendo el lienzo y rellenando el fondo
             img = img.rotate(rotation_val, expand=True, fillcolor='white')
-            
-            # Recortar la imagen de nuevo al tamaño original (simula recortes)
-            w_r, h_r = img.size
-            left = (w_r - img_w) / 2
-            top = (h_r - img_h) / 2
-            right = (w_r + img_w) / 2
-            bottom = (h_r + img_h) / 2
-            
-            # Recorte o reescalado forzado si es necesario
-            try:
-                img = img.crop((left, top, right, bottom)).resize((img_w, img_h))
-            except Exception:
-                img = img.resize((img_w, img_h))
+            # No recortamos forzosamente al tamaño original para no perder info,
+            # pero el modelo hará resize a 512x32.
+            # Para visualización, mantenemos el tamaño rotado.
 
         # 5. Aplicar Filtros (Blur/Desenfoque)
         blur_val = self.sliders['blur'][0].value()
@@ -369,9 +414,9 @@ class GeneratorWidget(QWidget):
                 # Asegurar que la carpeta exista si se usa una ruta compleja
                 os.makedirs(os.path.dirname(save_path), exist_ok=True)
                 self.current_pil_image.save(save_path)
-                print(f"✅ Imagen de prueba guardada en: {save_path}")
+                print(f" Imagen de prueba guardada en: {save_path}")
             except Exception as e:
-                print(f"❌ Error al guardar la imagen: {e}")
+                print(f" Error al guardar la imagen: {e}")
 
 
 # --- 2. INTERFAZ PROBADOR DE MODELO OCR ---
@@ -392,7 +437,7 @@ class TesterWidget(QWidget):
         input_layout = QGridLayout(input_group)
 
         # Carga de Imagen
-        self.load_image_btn = QPushButton("Seleccionar Imagen (desde disco) 🖼️")
+        self.load_image_btn = QPushButton("Seleccionar Imagen (desde disco) ️")
         self.image_path_label = QLineEdit("Ninguna imagen seleccionada.")
         self.image_path_label.setReadOnly(True)
         
@@ -408,7 +453,7 @@ class TesterWidget(QWidget):
         input_layout.addWidget(self.ground_truth_input, 1, 1)
 
         # Botón de Evaluación
-        self.evaluate_btn = QPushButton("🚀 Ejecutar Predicción y Evaluación")
+        self.evaluate_btn = QPushButton(" Ejecutar Predicción y Evaluación")
         # El botón está habilitado si hay imagen cargada
         self.evaluate_btn.setEnabled(False) 
         input_layout.addWidget(self.evaluate_btn, 2, 0, 1, 2)
@@ -535,10 +580,9 @@ class TesterWidget(QWidget):
             corruption_level = 0.5 # Asumir corrupción media para imágenes externas
             corruption_display = "50% (Asumido, imagen externa)"
             
-        # 2. Obtener la palabra simulada
-        # Si hay GT, se corrompe ese GT. Si no hay GT, se pide una predicción genérica.
-        simulated_gt_base = ground_truth if ground_truth else "" 
-        predicted_word = self.ocr_engine.simulate_ocr(simulated_gt_base, corruption_level)
+        # 2. Obtener la palabra PREDICHA REALMENTE
+        # Pasamos la ruta de la imagen al motor OCR real
+        predicted_word = self.ocr_engine.predict(self.loaded_image_path)
 
         # 3. Cálculo de Métricas
         if ground_truth:
@@ -558,9 +602,9 @@ class TesterWidget(QWidget):
             cer_text = "N/A"
             
             # Detalle con el Nivel de Corrupción Asumido
-            matrix_detail = f"--- Nivel de Falla (Corrupción) Asumido: {corruption_display} ---\n\n"
-            matrix_detail += f"Predicción realizada: {predicted_word}\n\n"
-            matrix_detail += "Para calcular la Exactitud a Nivel de Carácter (Char. Acc.) y el CER, debe ingresar la Palabra Verdadera (Ground Truth). La predicción anterior es una simulación basada en una palabra genérica."
+            matrix_detail = f"--- Predicción Real del Modelo ---\n\n"
+            matrix_detail += f"Predicción: {predicted_word}\n\n"
+            matrix_detail += "Para calcular la Exactitud a Nivel de Carácter (Char. Acc.) y el CER, debe ingresar la Palabra Verdadera (Ground Truth)."
 
 
         # 4. Actualizar UI
@@ -574,7 +618,7 @@ class TesterWidget(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Suite de Pruebas y Generación OCR (Simulado)")
+        self.setWindowTitle("Suite de Pruebas y Generación OCR (MODELO REAL)")
         self.setGeometry(100, 100, 1000, 700)
         
         # Inicializar motor OCR (simulado)
@@ -600,7 +644,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.tester_widget, "2. Probador de Modelo OCR y Métricas")
         
         # Mensaje de ayuda
-        info_label = QLabel("INFO: Esta es una simulación del motor OCR. Usa la pestaña 2 para evaluar la **Exactitud de Carácter**.")
+        info_label = QLabel("INFO: Usando modelo real (model_best.weights.h5). Usa la pestaña 2 para evaluar.")
         info_label.setStyleSheet("color: #777; padding: 5px;")
         main_layout.addWidget(info_label)
 

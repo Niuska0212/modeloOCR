@@ -1,4 +1,4 @@
-# 🔍 Modelo OCR Aether - CRNN con CTC Loss
+#  Modelo OCR Aether - CRNN con CTC Loss
 
 [![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.15-orange.svg)](https://www.tensorflow.org/)
@@ -8,7 +8,7 @@ Sistema de Reconocimiento Óptico de Caracteres (OCR) de alta precisión basado 
 
 ---
 
-## 📋 Tabla de Contenidos
+##  Tabla de Contenidos
 
 - [Características](#-características)
 - [Arquitectura del Modelo](#-arquitectura-del-modelo)
@@ -24,21 +24,21 @@ Sistema de Reconocimiento Óptico de Caracteres (OCR) de alta precisión basado 
 
 ---
 
-## ✨ Características
+##  Características
 
-- **🎯 Alta Precisión**: Modelo CRNN optimizado con >96% de accuracy en palabras realistas
-- **🚀 Alto Rendimiento**: Dataloader optimizado con caché en RAM y prefetching multi-threaded
-- **🎨 Data Augmentation V6**: Smart Padding, Tracking Variable y 10+ transformaciones
-- **📊 Vocabulario Extendido**: Soporte para español (incluyendo acentos) e inglés
-- **🧠 Arquitectura High-Res**: Resolución horizontal duplicada (128 time-steps) para leer frases largas
-- **🔄 Transfer Learning**: Capacidad de continuar entrenamiento desde checkpoints
-- **📈 Métricas Detalladas**: Word Accuracy, CER (Character Error Rate), análisis por longitud
-- **⚡ Optimización GPU**: XLA compilation, memory growth, y CUDNN autotune
-- **📉 Smart Training**: Learning Rate Scheduler (ReduceLROnPlateau) integrado
+- ** Alta Precisión**: Modelo CRNN optimizado con >96% de accuracy en palabras realistas
+- ** Alto Rendimiento**: Dataloader optimizado con caché en RAM y prefetching multi-threaded
+- ** Data Augmentation V6**: Smart Padding, Tracking Variable y 10+ transformaciones
+- ** Vocabulario Extendido**: Soporte para español (incluyendo acentos) e inglés
+- ** Arquitectura High-Res**: Resolución horizontal duplicada (128 time-steps) para leer frases largas
+- ** Transfer Learning**: Capacidad de continuar entrenamiento desde checkpoints
+- ** Métricas Detalladas**: Word Accuracy, CER (Character Error Rate), análisis por longitud
+- ** Optimización GPU**: XLA compilation, memory growth, y CUDNN autotune
+- ** Smart Training**: Learning Rate Scheduler (ReduceLROnPlateau) integrado
 
 ---
 
-## 🏗️ Arquitectura del Modelo
+## ️ Arquitectura del Modelo
 
 ### Componentes Principales
 
@@ -102,7 +102,7 @@ ctc_loss = tf.nn.ctc_loss(
 
 ---
 
-## 🔧 Instalación
+##  Instalación
 
 ### Requisitos del Sistema
 
@@ -146,7 +146,7 @@ python -c "import tensorflow as tf; print('GPUs:', tf.config.list_physical_devic
 
 ---
 
-## 🚀 Uso Rápido
+##  Uso Rápido
 
 ### 1. Pipeline Completo (Recomendado)
 
@@ -192,32 +192,32 @@ python dataset_creator_v2.py --archivo-palabras palabras.txt --output ./mi_datas
 
 ---
 
-## 📁 Estructura del Proyecto
+##  Estructura del Proyecto
 
 ```
 modeloOCR_Aether/
 │
-├── 📄 config.yaml                    # Configuración del modelo y entrenamiento
-├── 📄 model.py                       # Arquitectura CRNN + CTCPredModel
-├── 📄 train.py                       # Script de entrenamiento optimizado
-├── 📄 utils.py                       # Funciones auxiliares (vocab, decoders)
+├──  config.yaml                    # Configuración del modelo y entrenamiento
+├──  model.py                       # Arquitectura CRNN + CTCPredModel
+├──  train.py                       # Script de entrenamiento optimizado
+├──  utils.py                       # Funciones auxiliares (vocab, decoders)
 │
-├── 📦 Dataloaders
+├──  Dataloaders
 │   ├── dataloader.py                 # Dataloader básico
 │   └── dataloader_optimized.py       # Dataloader con caché RAM y prefetching
 │
-├── 🎲 Generación de Dataset
+├──  Generación de Dataset
 │   ├── generador_palabras_realistas.py   # Generador de palabras lingüísticas
 │   └── dataset_creator_v2.py             # Creador de imágenes con augmentation
 │
-├── 🧪 Testing y Evaluación
+├──  Testing y Evaluación
 │   ├── test_generalization.py        # Test con 20K muestras nuevas
 │   └── test_results/                 # Resultados de evaluación (CSV)
 │
-├── 🔄 Pipeline
+├──  Pipeline
 │   └── pipe_limpio_20k.py            # Pipeline completo automatizado
 │
-├── 📂 Datos
+├──  Datos
 │   ├── fonts/                        # Fuentes TTF para generación
 │   ├── dataset_entrenamiento/        # Dataset de training
 │   │   ├── dataset/                  # Imágenes + labels.txt
@@ -227,12 +227,12 @@ modeloOCR_Aether/
 │   └── dataset_prueba_final/         # Dataset de test
 │       └── datos/                    # Imágenes + labels.txt
 │
-└── 📄 requirements.txt               # Dependencias Python
+└──  requirements.txt               # Dependencias Python
 ```
 
 ---
 
-## 🔄 Pipeline de Entrenamiento
+##  Pipeline de Entrenamiento
 
 ### Configuración (`config.yaml`)
 
@@ -299,7 +299,7 @@ training:
 
 ---
 
-## 🎨 Generación de Dataset
+##  Generación de Dataset
 
 ### Generador de Palabras Realistas
 
@@ -336,27 +336,27 @@ python generador_palabras_realistas.py -c 50000 -o labels.txt
 ### Data Augmentation (10+ Transformaciones)
 
 **Transformaciones Geométricas**:
-- ✅ Rotación aleatoria (±3°)
-- ✅ Shear/Cizallamiento (±2°)
-- ✅ **Variable Tracking**: Espaciado dinámico entre letras (-2 a +6 px)
-- ✅ **Smart Padding**: Ancho mínimo de 512px para evitar distorsión en palabras cortas
+-  Rotación aleatoria (±3°)
+-  Shear/Cizallamiento (±2°)
+-  **Variable Tracking**: Espaciado dinámico entre letras (-2 a +6 px)
+-  **Smart Padding**: Ancho mínimo de 512px para evitar distorsión en palabras cortas
 
 **Transformaciones de Intensidad**:
-- ✅ Blur gaussiano (15% probabilidad)
-- ✅ Ruido gaussiano (20% probabilidad, 3% intensidad)
-- ✅ Ajuste de brillo (±20%)
-- ✅ Ajuste de contraste (±10%)
+-  Blur gaussiano (15% probabilidad)
+-  Ruido gaussiano (20% probabilidad, 3% intensidad)
+-  Ajuste de brillo (±20%)
+-  Ajuste de contraste (±10%)
 
 **Transformaciones de Fondo**:
-- ✅ Color sólido aleatorio (70%)
-- ✅ Gradiente sutil (15%)
-- ✅ Textura de ruido (15%)
+-  Color sólido aleatorio (70%)
+-  Gradiente sutil (15%)
+-  Textura de ruido (15%)
 
 **Variaciones de Fuente**:
-- ✅ Múltiples fuentes TTF
-- ✅ Tamaños variables (20-36px)
-- ✅ Simulación de bold (15%)
-- ✅ Simulación de italic (10%)
+-  Múltiples fuentes TTF
+-  Tamaños variables (20-36px)
+-  Simulación de bold (15%)
+-  Simulación de italic (10%)
 
 **Configuración en `dataset_creator_v2.py`**:
 ```python
@@ -373,7 +373,7 @@ augmentation = {
 
 ---
 
-## 📊 Evaluación y Métricas
+##  Evaluación y Métricas
 
 ### Métricas Principales
 
@@ -424,17 +424,17 @@ Accuracy < 70% → MALO - Modelo memorizó, no generalizó
 python test_generalization.py
 
 # Salida esperada:
-🧪 TEST DE GENERALIZACIÓN DEL MODELO OCR
-📦 Usando: dataset_entrenamiento/checkpoints/model_best.weights.h5
-📊 Resultados:
-   🎯 Word Accuracy: 96.34%
-   📝 CER: 2.15%
-   ⏱️  Tiempo: 8.5 minutos
+ TEST DE GENERALIZACIÓN DEL MODELO OCR
+ Usando: dataset_entrenamiento/checkpoints/model_best.weights.h5
+ Resultados:
+    Word Accuracy: 96.34%
+    CER: 2.15%
+   ️  Tiempo: 8.5 minutos
 ```
 
 ---
 
-## ⚡ Optimizaciones
+##  Optimizaciones
 
 ### Optimizaciones de GPU
 
@@ -452,10 +452,10 @@ os.environ['TF_CUDNN_USE_AUTOTUNE'] = '1'
 ### Dataloader Optimizado
 
 **`dataloader_optimized.py`**:
-- ✅ **Caché en RAM**: Precarga todo el dataset (elimina I/O disk)
-- ✅ **Prefetching Multi-threaded**: Prepara siguiente batch en paralelo
-- ✅ **ThreadPoolExecutor**: Carga paralela de imágenes
-- ✅ **tf.data.AUTOTUNE**: Prefetching automático
+-  **Caché en RAM**: Precarga todo el dataset (elimina I/O disk)
+-  **Prefetching Multi-threaded**: Prepara siguiente batch en paralelo
+-  **ThreadPoolExecutor**: Carga paralela de imágenes
+-  **tf.data.AUTOTUNE**: Prefetching automático
 
 **Ganancia de rendimiento**:
 - Sin optimización: GPU utilización ~40-60%
@@ -483,7 +483,7 @@ def lr_schedule(epoch):
 
 ---
 
-## 📈 Resultados
+##  Resultados
 
 ### Benchmark en Dataset 20K
 
@@ -505,9 +505,9 @@ def lr_schedule(epoch):
 
 **Test de Generalización** (20K nuevas):
 ```
-🎯 Word Accuracy: 96.34%
-📝 CER: 2.15%
-⏱️  Velocidad: 150 imágenes/segundo
+ Word Accuracy: 96.34%
+ CER: 2.15%
+️  Velocidad: 150 imágenes/segundo
 ```
 
 **Accuracy por Longitud de Palabra**:
@@ -528,7 +528,7 @@ Longitud 13+:  91.3%
 
 ---
 
-## 🎯 Casos de Uso
+##  Casos de Uso
 
 ### 1. Digitalización de Documentos
 - Facturas, recibos, formularios
@@ -548,7 +548,7 @@ Longitud 13+:  91.3%
 
 ---
 
-## 🔬 Mejoras Futuras
+##  Mejoras Futuras
 
 ### Corto Plazo
 - [ ] Attention Mechanism en RNN
@@ -569,7 +569,7 @@ Longitud 13+:  91.3%
 
 ---
 
-## 📚 Referencias
+##  Referencias
 
 ### Papers
 - **CRNN**: Shi et al. "An End-to-End Trainable Neural Network for Image-based Sequence Recognition" (2015)
@@ -588,7 +588,7 @@ Longitud 13+:  91.3%
 
 ---
 
-## 🤝 Contribuciones
+##  Contribuciones
 
 ¡Las contribuciones son bienvenidas! Si deseas mejorar este proyecto:
 
@@ -607,13 +607,13 @@ Longitud 13+:  91.3%
 
 ---
 
-## 📝 Licencia
+##  Licencia
 
 Este proyecto está bajo la licencia MIT. Ver archivo `LICENSE` para más detalles.
 
 ---
 
-## 👤 Autores
+##  Autores
 
 **Aether** **Niuska**
 - Proyecto: Clasificación Inteligente de Datos
@@ -621,7 +621,7 @@ Este proyecto está bajo la licencia MIT. Ver archivo `LICENSE` para más detall
 
 ---
 
-## 🙏 Agradecimientos
+##  Agradecimientos
 
 - Comunidad de TensorFlow/Keras
 - Papers originales de CRNN y CTC
@@ -629,5 +629,5 @@ Este proyecto está bajo la licencia MIT. Ver archivo `LICENSE` para más detall
 
 ---
 
-**⭐ Si este proyecto te fue útil, considera darle una estrella en GitHub!**
+** Si este proyecto te fue útil, considera darle una estrella en GitHub!**
 

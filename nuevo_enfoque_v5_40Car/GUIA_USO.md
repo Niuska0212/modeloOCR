@@ -1,4 +1,4 @@
-# 📘 Guía de Uso Práctica - Modelo OCR Aether
+#  Guía de Uso Práctica - Modelo OCR Aether
 
 ## Índice
 
@@ -34,7 +34,7 @@ python -c "import tensorflow as tf; print('GPUs:', tf.config.list_physical_devic
 python pipe_limpio_20k.py
 
 # Esperar ~10 minutos...
-# ✅ Modelo entrenado guardado en: dataset_entrenamiento/checkpoints/
+#  Modelo entrenado guardado en: dataset_entrenamiento/checkpoints/
 ```
 
 ### 1.3 Evaluar Modelo
@@ -138,8 +138,8 @@ nano config.yaml
 
 ```yaml
 dataset:
-  labels_path: mi_dataset/labels.txt  # ⬅️ Actualizar
-  images_dir: mi_dataset               # ⬅️ Actualizar
+  labels_path: mi_dataset/labels.txt  # ️ Actualizar
+  images_dir: mi_dataset               # ️ Actualizar
   fonts_dir: fonts
 
 model:
@@ -150,11 +150,11 @@ model:
   include_blank: true
 
 training:
-  batch_size: 96        # ⬅️ Reducir si OOM
-  epochs: 100           # ⬅️ Ajustar según necesidad
+  batch_size: 96        # ️ Reducir si OOM
+  epochs: 100           # ️ Ajustar según necesidad
   learning_rate: 0.001
   warmup_epochs: 3
-  checkpoint_dir: checkpoints  # ⬅️ Donde guardar modelo
+  checkpoint_dir: checkpoints  # ️ Donde guardar modelo
   logs_dir: logs
 ```
 
@@ -170,34 +170,34 @@ python train.py
 
 **Output esperado**:
 ```
-🚀 ENTRENAMIENTO MODELO CRNN
+ ENTRENAMIENTO MODELO CRNN
 ======================================================================
-📂 Dataset: mi_dataset/labels.txt
-📂 Imágenes: mi_dataset
-🎯 Épocas: 100
-📦 Batch size: 96
-📈 Learning rate: 0.001
+ Dataset: mi_dataset/labels.txt
+ Imágenes: mi_dataset
+ Épocas: 100
+ Batch size: 96
+ Learning rate: 0.001
 
-✅ Vocabulario: 75 caracteres
-⚡ Usando dataloader OPTIMIZADO
-📊 Split: 70% train / 30% validation
+ Vocabulario: 75 caracteres
+ Usando dataloader OPTIMIZADO
+ Split: 70% train / 30% validation
 
-✅ Dataset TRAIN: 14000 muestras
-✅ Dataset VAL: 6000 muestras
-✅ Steps por época (train): 145
+ Dataset TRAIN: 14000 muestras
+ Dataset VAL: 6000 muestras
+ Steps por época (train): 145
 
-✅ Modelo compilado: 4,567,891 parámetros
+ Modelo compilado: 4,567,891 parámetros
 
-🔥 Iniciando entrenamiento...
+ Iniciando entrenamiento...
 ======================================================================
 Época 1/100
 ======================================================================
-📈 Learning Rate: 0.000333
+ Learning Rate: 0.000333
   [████████████████████████████████████████] 100.0% | Step 145/145 | Loss:  2.3456
 
-  📊 Loss promedio de la época: 2.3456
-  📉 Loss mínimo: 1.8923
-  📈 Loss máximo: 3.2145
+   Loss promedio de la época: 2.3456
+   Loss mínimo: 1.8923
+   Loss máximo: 3.2145
 ...
 ```
 
@@ -253,7 +253,7 @@ def cargar_modelo(config_path='config.yaml', checkpoint_path=None):
         checkpoint_path = 'dataset_entrenamiento/checkpoints/model_best.weights.h5'
     
     model.load_weights(checkpoint_path)
-    print(f"✅ Modelo cargado desde: {checkpoint_path}")
+    print(f" Modelo cargado desde: {checkpoint_path}")
     
     return model, idx2char
 
@@ -297,14 +297,14 @@ if __name__ == '__main__':
     # Predecir
     texto = predecir(modelo, imagen_path, idx2char)
     
-    print(f"\n🔍 Predicción: '{texto}'")
+    print(f"\n Predicción: '{texto}'")
 ```
 
 **Uso**:
 ```bash
 # Predecir una imagen
 python predict.py mi_imagen.png
-# Output: 🔍 Predicción: 'HOLA'
+# Output:  Predicción: 'HOLA'
 
 # Predecir múltiples imágenes
 for img in *.png; do
@@ -367,7 +367,7 @@ app = Flask(__name__)
 # Cargar modelo al inicio
 print("Cargando modelo...")
 modelo, idx2char = cargar_modelo()
-print("✅ Modelo listo")
+print(" Modelo listo")
 
 @app.route('/predict', methods=['POST'])
 def predict_endpoint():
@@ -441,11 +441,11 @@ vocab_chars: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz@#$%
 ```python
 # En config.yaml:
 model:
-  input_width: 512  # ⬅️ Aumentar (antes 256)
+  input_width: 512  # ️ Aumentar (antes 256)
   input_height: 32
   
 # En model.py, ajustar Reshape:
-x = layers.Reshape((-1, 2048))(x)  # ⬅️ 4*512 = 2048 (antes 1024)
+x = layers.Reshape((-1, 2048))(x)  # ️ 4*512 = 2048 (antes 1024)
 ```
 
 **Trade-off**: Más ancho = más parámetros = más memoria = más lento
@@ -464,7 +464,7 @@ x = layers.Reshape((-1, 2048))(x)  # ⬅️ 4*512 = 2048 (antes 1024)
 python train.py \
     --pretrained dataset_entrenamiento/checkpoints/model_best.weights.h5 \
     --config config_manuscrito.yaml \
-    --learning-rate 0.0001  # ⬅️ LR más bajo para fine-tuning
+    --learning-rate 0.0001  # ️ LR más bajo para fine-tuning
 ```
 
 ```yaml
@@ -474,8 +474,8 @@ dataset:
   images_dir: manuscrito_dataset
 
 training:
-  learning_rate: 0.0001  # ⬅️ Más bajo
-  epochs: 50             # ⬅️ Menos épocas
+  learning_rate: 0.0001  # ️ Más bajo
+  epochs: 50             # ️ Menos épocas
 ```
 
 ### 4.4 Multi-idioma
@@ -649,7 +649,7 @@ def exportar_tflite(modelo, output_path='modelo.tflite'):
     with open(output_path, 'wb') as f:
         f.write(tflite_model)
     
-    print(f"✅ Modelo exportado a: {output_path}")
+    print(f" Modelo exportado a: {output_path}")
     print(f"   Tamaño: {len(tflite_model) / 1024 / 1024:.2f} MB")
 
 # Uso
@@ -740,10 +740,10 @@ Para múltiples líneas:
 ### 6.7 ¿Funciona con imágenes de baja calidad?
 
 **Depende**:
-- ✅ Blur moderado: Sí (gracias a augmentation)
-- ✅ Ruido bajo-medio: Sí
-- ⚠️ Muy pixeladas: Precisión reducida
-- ❌ Ilegibles para humanos: No
+-  Blur moderado: Sí (gracias a augmentation)
+-  Ruido bajo-medio: Sí
+- ️ Muy pixeladas: Precisión reducida
+-  Ilegibles para humanos: No
 
 **Recomendación**: Preprocesar imágenes (aumentar contraste, denoising).
 

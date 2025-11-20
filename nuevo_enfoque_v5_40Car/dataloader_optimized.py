@@ -61,7 +61,7 @@ class OCRDatasetOptimized:
     
     def _preload_images(self):
         """Precarga todas las imágenes en RAM"""
-        print(f"\n🚀 Precargando {len(self.samples)} imágenes [{self.split.upper()}] en RAM...")
+        print(f"\n Precargando {len(self.samples)} imágenes [{self.split.upper()}] en RAM...")
         print(f"   (Esto tomará ~30-60 segundos pero acelerará el entrenamiento)")
         
         def load_single_image(item):
@@ -73,7 +73,7 @@ class OCRDatasetOptimized:
                 arr = np.expand_dims(arr, axis=-1)
                 return path, arr
             except Exception as e:
-                print(f"⚠️  Error cargando {path}: {e}")
+                print(f"️  Error cargando {path}: {e}")
                 return path, None
         
         # Carga paralela con ThreadPoolExecutor
@@ -86,8 +86,8 @@ class OCRDatasetOptimized:
                 self.image_cache[path] = arr
         
         cache_size_mb = sum(arr.nbytes for arr in self.image_cache.values()) / (1024**2)
-        print(f"✅ {len(self.image_cache)} imágenes cargadas ({cache_size_mb:.1f} MB en RAM)")
-        print(f"💡 Dataset completamente en memoria → Sin I/O disk durante entrenamiento\n")
+        print(f" {len(self.image_cache)} imágenes cargadas ({cache_size_mb:.1f} MB en RAM)")
+        print(f" Dataset completamente en memoria → Sin I/O disk durante entrenamiento\n")
     
     def __len__(self):
         return max(1, len(self.samples) // self.batch_size)

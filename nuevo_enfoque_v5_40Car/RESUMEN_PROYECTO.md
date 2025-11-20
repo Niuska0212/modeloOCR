@@ -1,4 +1,4 @@
-# 📋 Resumen del Proyecto - Modelo OCR Aether
+#  Resumen del Proyecto - Modelo OCR Aether
 
 ## Información del Proyecto
 
@@ -10,59 +10,59 @@
 
 ---
 
-## 📁 Estructura del Proyecto Verificada
+##  Estructura del Proyecto Verificada
 
 ```
 modeloOCR_Aether/
 │
-├── 📄 Archivos de Documentación (NUEVOS)
-│   ├── README.md                      ✅ README completo con badges
-│   ├── DOCUMENTACION_TECNICA.md       ✅ Explicación técnica detallada
-│   ├── GUIA_USO.md                    ✅ Guía práctica de uso
-│   └── ARQUITECTURA_VISUAL.md         ✅ Diagramas y visualizaciones
+├──  Archivos de Documentación (NUEVOS)
+│   ├── README.md                       README completo con badges
+│   ├── DOCUMENTACION_TECNICA.md        Explicación técnica detallada
+│   ├── GUIA_USO.md                     Guía práctica de uso
+│   └── ARQUITECTURA_VISUAL.md          Diagramas y visualizaciones
 │
-├── 📄 Archivos de Configuración
-│   ├── config.yaml                    ✅ Configuración del modelo
-│   └── requirements.txt               ✅ Dependencias Python
+├──  Archivos de Configuración
+│   ├── config.yaml                     Configuración del modelo
+│   └── requirements.txt                Dependencias Python
 │
-├── 🧠 Componentes del Modelo
-│   ├── model.py                       ✅ Arquitectura CRNN + CTCPredModel
-│   ├── utils.py                       ✅ Funciones auxiliares
-│   ├── train.py                       ✅ Script de entrenamiento
-│   ├── dataloader.py                  ✅ Dataloader básico
-│   └── dataloader_optimized.py        ✅ Dataloader optimizado
+├──  Componentes del Modelo
+│   ├── model.py                        Arquitectura CRNN + CTCPredModel
+│   ├── utils.py                        Funciones auxiliares
+│   ├── train.py                        Script de entrenamiento
+│   ├── dataloader.py                   Dataloader básico
+│   └── dataloader_optimized.py         Dataloader optimizado
 │
-├── 🎲 Generación de Datos
-│   ├── generador_palabras_realistas.py ✅ Generador de palabras
-│   └── dataset_creator_v2.py           ✅ Creador de imágenes
+├──  Generación de Datos
+│   ├── generador_palabras_realistas.py  Generador de palabras
+│   └── dataset_creator_v2.py            Creador de imágenes
 │
-├── 🔄 Pipeline y Testing
-│   ├── pipe_limpio_20k.py             ✅ Pipeline automatizado
-│   └── test_generalization.py         ✅ Test de generalización
+├──  Pipeline y Testing
+│   ├── pipe_limpio_20k.py              Pipeline automatizado
+│   └── test_generalization.py          Test de generalización
 │
-└── 📂 Directorios de Datos
-    ├── fonts/                         ✅ Fuentes TTF
-    ├── dataset_entrenamiento/         ✅ Dataset de training
-    │   ├── dataset/                   ✅ Imágenes + labels.txt
-    │   ├── checkpoints/               ✅ Pesos del modelo
-    │   └── logs/                      ✅ Logs de entrenamiento
-    └── dataset_prueba_final/          ✅ Dataset de test
-        └── datos/                     ✅ Imágenes + labels.txt
+└──  Directorios de Datos
+    ├── fonts/                          Fuentes TTF
+    ├── dataset_entrenamiento/          Dataset de training
+    │   ├── dataset/                    Imágenes + labels.txt
+    │   ├── checkpoints/                Pesos del modelo
+    │   └── logs/                       Logs de entrenamiento
+    └── dataset_prueba_final/           Dataset de test
+        └── datos/                      Imágenes + labels.txt
 ```
 
 ---
 
-## 🎯 Características Principales
+##  Características Principales
 
 ### Arquitectura
 
-✅ **CRNN (Convolutional Recurrent Neural Network)**
+ **CRNN (Convolutional Recurrent Neural Network)**
 - 4 bloques convolucionales (CNN)
 - 2 capas LSTM bidireccionales
 - CTC Loss para entrenamiento
 - Greedy Decoder para inferencia
 
-✅ **Especificaciones**
+ **Especificaciones**
 - Input: 256x32 píxeles (escala de grises)
 - Vocabulario: 75 caracteres (español + inglés + números + símbolos)
 - Parámetros: ~2M
@@ -70,19 +70,19 @@ modeloOCR_Aether/
 
 ### Data Pipeline
 
-✅ **Generación de Dataset Realista**
+ **Generación de Dataset Realista**
 - Palabras reales en español e inglés
 - Nombres propios, fechas, números
 - Frecuencias lingüísticas realistas
 - N-gramas válidos
 
-✅ **Data Augmentation Avanzado**
+ **Data Augmentation Avanzado**
 - 10+ transformaciones geométricas e intensidad
 - Rotación, blur, ruido, brillo/contraste
 - Fondos variables (sólido, gradiente, textura)
 - Variaciones de fuente (bold, italic)
 
-✅ **Optimizaciones**
+ **Optimizaciones**
 - Caché en RAM (elimina I/O disk)
 - Prefetching multi-threaded
 - XLA compilation
@@ -91,20 +91,20 @@ modeloOCR_Aether/
 
 ### Evaluación
 
-✅ **Métricas**
+ **Métricas**
 - Word Accuracy: 96%+
 - CER (Character Error Rate): <3%
 - Velocidad: 150 imágenes/segundo
 - Accuracy por longitud de palabra
 
-✅ **Test de Generalización**
+ **Test de Generalización**
 - 20,000 muestras completamente nuevas
 - Reportes detallados en CSV
 - Análisis de errores
 
 ---
 
-## 📊 Resultados de Rendimiento
+##  Resultados de Rendimiento
 
 ### Benchmark en Dataset 20K
 
@@ -136,7 +136,7 @@ modeloOCR_Aether/
 
 ---
 
-## 🚀 Inicio Rápido
+##  Inicio Rápido
 
 ### Instalación
 
@@ -184,7 +184,7 @@ print(f"Predicción: {texto}")
 
 ---
 
-## 📚 Documentación Completa
+##  Documentación Completa
 
 ### 1. README.md
 **Contenido**:
@@ -242,7 +242,7 @@ print(f"Predicción: {texto}")
 
 ---
 
-## 🔧 Archivos de Código Principales
+##  Archivos de Código Principales
 
 ### model.py
 **Funciones**:
@@ -318,7 +318,7 @@ print(f"Predicción: {texto}")
 
 ---
 
-## 🎓 Conceptos Clave Explicados
+##  Conceptos Clave Explicados
 
 ### 1. ¿Qué es CTC?
 **Connectionist Temporal Classification**
@@ -357,16 +357,16 @@ Algoritmo que permite entrenar redes neuronales para tareas de secuencia-a-secue
 
 ---
 
-## 🎯 Casos de Uso
+##  Casos de Uso
 
-### ✅ Optimizado para:
+###  Optimizado para:
 - Palabras aisladas (3-20 caracteres)
 - Texto impreso (múltiples fuentes)
 - Español e inglés (con acentos)
 - Números, fechas, códigos
 - Imágenes de buena calidad
 
-### ⚠️ No optimizado para:
+### ️ No optimizado para:
 - Texto manuscrito (requiere fine-tuning)
 - Múltiples líneas (usar en conjunción con detector)
 - Palabras muy largas (>20 caracteres)
@@ -374,7 +374,7 @@ Algoritmo que permite entrenar redes neuronales para tareas de secuencia-a-secue
 
 ---
 
-## 📈 Mejoras Futuras
+##  Mejoras Futuras
 
 ### Corto Plazo
 - [ ] Attention Mechanism
@@ -395,7 +395,7 @@ Algoritmo que permite entrenar redes neuronales para tareas de secuencia-a-secue
 
 ---
 
-## 🤝 Contribuciones
+##  Contribuciones
 
 El proyecto está abierto a contribuciones en:
 - Nuevas transformaciones de augmentation
@@ -406,7 +406,7 @@ El proyecto está abierto a contribuciones en:
 
 ---
 
-## 📞 Soporte y Recursos
+##  Soporte y Recursos
 
 ### Documentación
 - **README.md**: Visión general
@@ -425,7 +425,7 @@ El proyecto está abierto a contribuciones en:
 
 ---
 
-## ✅ Checklist de Verificación
+##  Checklist de Verificación
 
 ### Documentación
 - [x] README.md completo con badges e índice
@@ -453,18 +453,18 @@ El proyecto está abierto a contribuciones en:
 
 ---
 
-## 🚀 Estado Actual (Versión 6 - Noviembre 2025)
+##  Estado Actual (Versión 6 - Noviembre 2025)
 
 El proyecto se encuentra en una fase avanzada de optimización (**V6**), habiendo superado las limitaciones de resolución y generalización de versiones anteriores.
 
-### ✅ Logros Recientes (V6)
+###  Logros Recientes (V6)
 1.  **Arquitectura High-Res**: Se modificó el stride de pooling para duplicar la resolución horizontal (128 time-steps), permitiendo leer frases largas (>45 caracteres) y URLs complejas sin pérdida de información.
 2.  **Smart Padding**: Implementación de ancho mínimo (512px) en generación de imágenes para evitar la deformación de palabras cortas.
 3.  **Variable Tracking**: Data augmentation con espaciado variable entre letras para mejorar la separación de caracteres.
 4.  **Scheduler Dinámico**: Integración de `ReduceLROnPlateau` para ajuste automático de learning rate.
 5.  **Dataset Robusto**: Distribución mejorada con más URLs, códigos alfanuméricos y casos difíciles (l/I/1, O/0).
 
-### 📊 Métricas de Rendimiento (Estimadas V6)
+###  Métricas de Rendimiento (Estimadas V6)
 - **Word Accuracy**: >96% (Esperado)
 - **CER**: <2.0%
 - **Velocidad**: ~140 img/s (GPU)

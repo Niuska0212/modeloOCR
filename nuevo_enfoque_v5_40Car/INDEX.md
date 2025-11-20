@@ -1,4 +1,4 @@
-# 📑 Índice de Documentación - Modelo OCR Aether
+#  Índice de Documentación - Modelo OCR Aether
 
 ## Bienvenido al Proyecto
 
@@ -6,60 +6,60 @@ Este es un proyecto completo de **Reconocimiento Óptico de Caracteres (OCR)** u
 
 ---
 
-## 📚 Guía de Lectura
+##  Guía de Lectura
 
 ### 🆕 ¿Nuevo en el proyecto?
 
 **Empieza aquí**:
-1. 📖 [README.md](README.md) - Visión general y características
-2. 🚀 [GUIA_USO.md](GUIA_USO.md) - Inicio rápido y ejemplos
-3. 📊 [RESUMEN_PROYECTO.md](RESUMEN_PROYECTO.md) - Resumen ejecutivo
+1.  [README.md](README.md) - Visión general y características
+2.  [GUIA_USO.md](GUIA_USO.md) - Inicio rápido y ejemplos
+3.  [RESUMEN_PROYECTO.md](RESUMEN_PROYECTO.md) - Resumen ejecutivo
 
 **Tiempo de lectura**: ~30 minutos
 
-### 🎓 ¿Quieres entender cómo funciona?
+###  ¿Quieres entender cómo funciona?
 
 **Lee estos**:
-1. 🎨 [ARQUITECTURA_VISUAL.md](ARQUITECTURA_VISUAL.md) - Diagramas y flujo de datos
-2. 🔬 [DOCUMENTACION_TECNICA.md](DOCUMENTACION_TECNICA.md) - Detalles técnicos completos
-3. 📖 [README.md](README.md) - Sección "Arquitectura del Modelo"
+1.  [ARQUITECTURA_VISUAL.md](ARQUITECTURA_VISUAL.md) - Diagramas y flujo de datos
+2.  [DOCUMENTACION_TECNICA.md](DOCUMENTACION_TECNICA.md) - Detalles técnicos completos
+3.  [README.md](README.md) - Sección "Arquitectura del Modelo"
 
 **Tiempo de lectura**: ~2 horas
 
-### 💻 ¿Quieres usar el modelo?
+###  ¿Quieres usar el modelo?
 
 **Consulta**:
-1. 🚀 [GUIA_USO.md](GUIA_USO.md) - Ejemplos prácticos
-2. 📖 [README.md](README.md) - Sección "Uso Rápido"
-3. ⚙️ [config.yaml](config.yaml) - Configuración
+1.  [GUIA_USO.md](GUIA_USO.md) - Ejemplos prácticos
+2.  [README.md](README.md) - Sección "Uso Rápido"
+3. ️ [config.yaml](config.yaml) - Configuración
 
 **Tiempo de setup**: ~15 minutos
 
-### 🔧 ¿Quieres modificar o contribuir?
+###  ¿Quieres modificar o contribuir?
 
 **Revisa**:
-1. 🔬 [DOCUMENTACION_TECNICA.md](DOCUMENTACION_TECNICA.md) - Implementación detallada
-2. 📖 [README.md](README.md) - Sección "Contribuciones"
-3. 🐛 [DOCUMENTACION_TECNICA.md](DOCUMENTACION_TECNICA.md) - Sección "Troubleshooting"
+1.  [DOCUMENTACION_TECNICA.md](DOCUMENTACION_TECNICA.md) - Implementación detallada
+2.  [README.md](README.md) - Sección "Contribuciones"
+3.  [DOCUMENTACION_TECNICA.md](DOCUMENTACION_TECNICA.md) - Sección "Troubleshooting"
 
 ---
 
-## 📄 Documentos Disponibles
+##  Documentos Disponibles
 
 ### 1. README.md - Documentación Principal
 **Contenido**:
-- ✨ Características del proyecto
-- 🏗️ Arquitectura del modelo (CRNN + CTC)
-- 🔧 Instalación y configuración
-- 🚀 Uso rápido (3 comandos)
-- 📁 Estructura del proyecto
-- 🔄 Pipeline de entrenamiento
-- 🎨 Data augmentation
-- 📊 Evaluación y métricas
-- ⚡ Optimizaciones de rendimiento
-- 📈 Resultados y benchmarks
-- 🤝 Contribuciones
-- 📚 Referencias
+-  Características del proyecto
+- ️ Arquitectura del modelo (CRNN + CTC)
+-  Instalación y configuración
+-  Uso rápido (3 comandos)
+-  Estructura del proyecto
+-  Pipeline de entrenamiento
+-  Data augmentation
+-  Evaluación y métricas
+-  Optimizaciones de rendimiento
+-  Resultados y benchmarks
+-  Contribuciones
+-  Referencias
 
 **Ideal para**: Visión general completa del proyecto
 
@@ -269,49 +269,49 @@ Este es un proyecto completo de **Reconocimiento Óptico de Caracteres (OCR)** u
 
 ---
 
-## 🗺️ Mapa de Contenidos
+## ️ Mapa de Contenidos
 
 ### Por Tema
 
-#### 📘 Arquitectura del Modelo
+####  Arquitectura del Modelo
 - **README.md** → Sección "Arquitectura del Modelo"
 - **DOCUMENTACION_TECNICA.md** → Sección 2 "Arquitectura del Modelo"
 - **ARQUITECTURA_VISUAL.md** → Todo el documento
 
-#### 🎨 Data Augmentation
+####  Data Augmentation
 - **README.md** → Sección "Generación de Dataset"
 - **DOCUMENTACION_TECNICA.md** → Sección 7 "Data Augmentation"
 - **dataset_creator_v2.py** → Código
 
-#### 🔧 Instalación y Uso
+####  Instalación y Uso
 - **README.md** → Sección "Instalación" y "Uso Rápido"
 - **GUIA_USO.md** → Secciones 1, 2, 3
 
-#### 📊 Evaluación y Métricas
+####  Evaluación y Métricas
 - **README.md** → Sección "Evaluación y Métricas"
 - **DOCUMENTACION_TECNICA.md** → Sección 9 "Evaluación y Métricas"
 - **test_generalization.py** → Código
 
-#### ⚡ Optimizaciones
+####  Optimizaciones
 - **README.md** → Sección "Optimizaciones"
 - **DOCUMENTACION_TECNICA.md** → Sección 8 "Optimizaciones"
 - **dataloader_optimized.py** → Código
 
-#### 🐛 Troubleshooting
+####  Troubleshooting
 - **DOCUMENTACION_TECNICA.md** → Sección 10 "Troubleshooting"
 - **GUIA_USO.md** → Sección 6 "FAQ"
 
-#### 🎓 Teoría (CTC, LSTM, etc.)
+####  Teoría (CTC, LSTM, etc.)
 - **DOCUMENTACION_TECNICA.md** → Sección 3 "Fundamentos Teóricos"
 - **README.md** → Sección "Arquitectura del Modelo"
 
-#### 💻 Ejemplos de Código
+####  Ejemplos de Código
 - **GUIA_USO.md** → Secciones 3, 5
 - **predict.py** → (crear este archivo)
 
 ---
 
-## 📋 Archivos de Código
+##  Archivos de Código
 
 ### Core del Modelo
 | Archivo | Descripción | Líneas |
@@ -346,7 +346,7 @@ Este es un proyecto completo de **Reconocimiento Óptico de Caracteres (OCR)** u
 
 ---
 
-## 🎯 Flujo de Trabajo Recomendado
+##  Flujo de Trabajo Recomendado
 
 ### Para Investigadores
 ```
@@ -389,7 +389,7 @@ Este es un proyecto completo de **Reconocimiento Óptico de Caracteres (OCR)** u
 
 ---
 
-## 📞 Navegación Rápida
+##  Navegación Rápida
 
 ### Buscar por Palabra Clave
 
@@ -408,7 +408,7 @@ Este es un proyecto completo de **Reconocimiento Óptico de Caracteres (OCR)** u
 
 ---
 
-## 🔗 Enlaces Externos Útiles
+##  Enlaces Externos Útiles
 
 ### Papers
 - [CRNN Paper (Shi et al. 2015)](https://arxiv.org/abs/1507.05717)
@@ -424,7 +424,7 @@ Este es un proyecto completo de **Reconocimiento Óptico de Caracteres (OCR)** u
 
 ---
 
-## ✅ Checklist de Documentos
+##  Checklist de Documentos
 
 - [x] README.md - Documentación principal completa
 - [x] DOCUMENTACION_TECNICA.md - Guía técnica profunda
@@ -439,15 +439,15 @@ Este es un proyecto completo de **Reconocimiento Óptico de Caracteres (OCR)** u
 
 ---
 
-## 📝 Notas
+##  Notas
 
 ### Convenciones de Documentación
-- ✅ = Completado
-- ⚠️ = Advertencia/Nota importante
-- ❌ = No recomendado/No funciona
-- 🔧 = Código/Implementación
-- 📚 = Teoría/Explicación
-- 🚀 = Inicio rápido/Acción
+-  = Completado
+- ️ = Advertencia/Nota importante
+-  = No recomendado/No funciona
+-  = Código/Implementación
+-  = Teoría/Explicación
+-  = Inicio rápido/Acción
 
 ### Actualización de Documentos
 **Última actualización**: 6 de noviembre de 2025  
@@ -461,14 +461,14 @@ Para actualizar documentación:
 
 ---
 
-## 🎉 ¡Feliz Lectura!
+##  ¡Feliz Lectura!
 
 Este proyecto ha sido completamente documentado para facilitar:
-- ✅ Comprensión del funcionamiento
-- ✅ Uso práctico inmediato
-- ✅ Modificación y extensión
-- ✅ Aprendizaje de OCR/Deep Learning
-- ✅ Implementación en producción
+-  Comprensión del funcionamiento
+-  Uso práctico inmediato
+-  Modificación y extensión
+-  Aprendizaje de OCR/Deep Learning
+-  Implementación en producción
 
 **¿Preguntas o sugerencias?**
 Abre un issue en GitHub o consulta la sección FAQ en GUIA_USO.md

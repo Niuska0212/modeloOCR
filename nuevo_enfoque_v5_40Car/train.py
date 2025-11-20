@@ -6,7 +6,7 @@ import tensorflow as tf
 from tensorflow.keras.optimizers import Adam
 from pathlib import Path
 
-# ⚡ OPTIMIZACIONES DE GPU
+#  OPTIMIZACIONES DE GPU
 gpus = tf.config.list_physical_devices('GPU')
 if gpus:
     try:
@@ -46,13 +46,13 @@ def main(config_path=None, pretrained_weights=None):
     images_dir = str(base_dir / ds_cfg['images_dir'])
 
     print("\n" + "="*70)
-    print("🚀 ENTRENAMIENTO MODELO CRNN")
+    print(" ENTRENAMIENTO MODELO CRNN")
     print("="*70 + "\n")
-    print(f"📂 Dataset: {labels_path}")
-    print(f"📂 Imágenes: {images_dir}")
-    print(f"🎯 Épocas: {tcfg['epochs']}")
-    print(f"📦 Batch size: {tcfg['batch_size']}")
-    print(f"📈 Learning rate: {tcfg['learning_rate']}")
+    print(f" Dataset: {labels_path}")
+    print(f" Imágenes: {images_dir}")
+    print(f" Épocas: {tcfg['epochs']}")
+    print(f" Batch size: {tcfg['batch_size']}")
+    print(f" Learning rate: {tcfg['learning_rate']}")
     
     # Crear directorios
     checkpoint_dir = base_dir / tcfg['checkpoint_dir']
@@ -63,14 +63,14 @@ def main(config_path=None, pretrained_weights=None):
     # Vocabulario
     idx2char, char2idx = build_vocab(mcfg['vocab_chars'], include_blank=mcfg.get('include_blank', True))
     num_classes = len(idx2char)
-    print(f"\n✅ Vocabulario: {num_classes} caracteres\n")
+    print(f"\n Vocabulario: {num_classes} caracteres\n")
 
     # Dataset OPTIMIZADO con caché en RAM + Split Train/Val 70/30
     use_optimized = True  # Flag para usar dataloader optimizado
     
     if use_optimized:
-        print(f"⚡ Usando dataloader OPTIMIZADO (caché en RAM + prefetching)")
-        print(f"📊 Split: 70% train / 30% validation\n")
+        print(f" Usando dataloader OPTIMIZADO (caché en RAM + prefetching)")
+        print(f" Split: 70% train / 30% validation\n")
         
         train_ds = OCRDatasetOptimized(
             labels_path, images_dir, char2idx, 
@@ -105,9 +105,9 @@ def main(config_path=None, pretrained_weights=None):
                            batch_size=tcfg['batch_size'], augment=False,
                            split='val', train_split=0.7)
     
-    print(f"✅ Dataset TRAIN: {len(train_ds.samples)} muestras")
-    print(f"✅ Dataset VAL: {len(val_ds.samples)} muestras")
-    print(f"✅ Steps por época (train): {len(train_ds)}\n")
+    print(f" Dataset TRAIN: {len(train_ds.samples)} muestras")
+    print(f" Dataset VAL: {len(val_ds.samples)} muestras")
+    print(f" Steps por época (train): {len(train_ds)}\n")
 
     # Modelo
     base = build_crnn(input_shape=(mcfg['input_height'], mcfg['input_width'], mcfg['channels']), 
@@ -115,17 +115,17 @@ def main(config_path=None, pretrained_weights=None):
     
     # Cargar pesos preentrenados si están disponibles
     if pretrained_weights and Path(pretrained_weights).exists():
-        print(f"⏳ Cargando pesos preentrenados desde: {pretrained_weights}")
+        print(f" Cargando pesos preentrenados desde: {pretrained_weights}")
         try:
             base.load_weights(pretrained_weights)
-            print(f"✅ Transfer Learning: Pesos cargados exitosamente")
-            print(f"💡 El modelo continuará aprendiendo desde el checkpoint previo\n")
+            print(f" Transfer Learning: Pesos cargados exitosamente")
+            print(f" El modelo continuará aprendiendo desde el checkpoint previo\n")
         except Exception as e:
-            print(f"⚠️  Error cargando pesos: {e}")
-            print(f"💡 Se entrenará desde cero\n")
+            print(f"️  Error cargando pesos: {e}")
+            print(f" Se entrenará desde cero\n")
     elif pretrained_weights:
-        print(f"⚠️  Archivo de pesos no encontrado: {pretrained_weights}")
-        print(f"💡 Se entrenará desde cero\n")
+        print(f"️  Archivo de pesos no encontrado: {pretrained_weights}")
+        print(f" Se entrenará desde cero\n")
     
     model = CTCPredModel(base, idx2char, char2idx, blank_index=0)
     
@@ -158,7 +158,7 @@ def main(config_path=None, pretrained_weights=None):
                     new_lr = max(current_lr * self.factor, self.min_lr)
                     if new_lr < current_lr:
                         if self.verbose:
-                            print(f"\n  📉 Scheduler: Reduciendo LR de {current_lr:.6f} a {new_lr:.6f}")
+                            print(f"\n   Scheduler: Reduciendo LR de {current_lr:.6f} a {new_lr:.6f}")
                             print(f"     (Loss no mejoró por {self.patience} validaciones)")
                         self.wait = 0
                         return new_lr
@@ -166,7 +166,7 @@ def main(config_path=None, pretrained_weights=None):
 
     scheduler = None
     if use_scheduler:
-        print(f"✅ Scheduler activado: ReduceLROnPlateau (patience={sched_cfg.get('patience', 2)}, factor={sched_cfg.get('factor', 0.5)})")
+        print(f" Scheduler activado: ReduceLROnPlateau (patience={sched_cfg.get('patience', 2)}, factor={sched_cfg.get('factor', 0.5)})")
         scheduler = ReduceLROnPlateauManual(
             factor=sched_cfg.get('factor', 0.5),
             patience=sched_cfg.get('patience', 2),
@@ -186,7 +186,7 @@ def main(config_path=None, pretrained_weights=None):
     optimizer = Adam(learning_rate=current_lr)
     model.compile(optimizer=optimizer)
     
-    print(f"✅ Modelo compilado: {base.count_params():,} parámetros\n")
+    print(f" Modelo compilado: {base.count_params():,} parámetros\n")
 
     # Preparar logging con métricas de validación (incluyendo CER)
     log_file = logs_dir / "training.log"
@@ -198,7 +198,7 @@ def main(config_path=None, pretrained_weights=None):
     best_checkpoint_path = checkpoint_dir / "model_best.weights.h5"
 
     # Training loop manual (porque labels son listas)
-    print("🔥 Iniciando entrenamiento...\n")
+    print(" Iniciando entrenamiento...\n")
     print("="*70)
     
     gen = train_ds.generator()
@@ -219,7 +219,7 @@ def main(config_path=None, pretrained_weights=None):
         
         # Asignar al optimizador
         model.optimizer.learning_rate.assign(active_lr)
-        print(f"📈 Learning Rate: {active_lr:.6f}")
+        print(f" Learning Rate: {active_lr:.6f}")
         
         epoch_losses = []
         for step in range(steps_per_epoch):
@@ -238,15 +238,15 @@ def main(config_path=None, pretrained_weights=None):
                 print(f"\r  [{bar}] {progress:5.1f}% | Step {step+1:3d}/{steps_per_epoch} | Loss: {avg_loss:7.4f}", end='', flush=True)
         
         epoch_loss = np.mean(epoch_losses)
-        print(f"\n\n  📊 Loss promedio de la época: {epoch_loss:.4f}")
-        print(f"  📉 Loss mínimo: {min(epoch_losses):.4f}")
-        print(f"  📈 Loss máximo: {max(epoch_losses):.4f}")
+        print(f"\n\n   Loss promedio de la época: {epoch_loss:.4f}")
+        print(f"   Loss mínimo: {min(epoch_losses):.4f}")
+        print(f"   Loss máximo: {max(epoch_losses):.4f}")
         
         # VALIDACIÓN COMPLETA cada 5 épocas
         val_accuracy = 0.0
         val_loss = 0.0
         if (epoch + 1) % 5 == 0 or epoch == 0:
-            print(f"\n  🔍 VALIDACIÓN EN DATASET VAL ({len(val_ds.samples)} muestras):")
+            print(f"\n   VALIDACIÓN EN DATASET VAL ({len(val_ds.samples)} muestras):")
             
             val_gen = val_ds.generator()
             val_steps = min(len(val_ds), 50)  # Evaluar hasta 50 batches
@@ -299,11 +299,11 @@ def main(config_path=None, pretrained_weights=None):
             val_loss = np.mean(val_losses)
             val_cer = (total_char_errors / total_chars) * 100 if total_chars > 0 else 0.0
             
-            print(f"     📊 VAL Loss: {val_loss:.4f}")
-            print(f"     🎯 VAL Accuracy: {val_accuracy:.2f}% ({total_correct}/{total_samples})")
-            print(f"     📝 VAL CER: {val_cer:.2f}%")
+            print(f"      VAL Loss: {val_loss:.4f}")
+            print(f"      VAL Accuracy: {val_accuracy:.2f}% ({total_correct}/{total_samples})")
+            print(f"      VAL CER: {val_cer:.2f}%")
             
-            # 📉 SCHEDULER STEP
+            #  SCHEDULER STEP
             if use_scheduler and epoch >= warmup_epochs:
                 new_lr = scheduler.step(val_loss, active_lr)
                 if new_lr != active_lr:
@@ -322,7 +322,7 @@ def main(config_path=None, pretrained_weights=None):
                 seq = [int(x) for x in decoded[i] if int(x) >= 0]
                 pred = labels_to_text(seq, idx2char)
                 true = ''.join([idx2char[int(k)] for k in val_labels[i] if int(k) != 0])
-                match = "✅" if pred == true else "❌"
+                match = "" if pred == true else ""
                 print(f"     {match} Real: '{true}' | Pred: '{pred}'")
         
         # Guardar log con métricas de validación
@@ -334,13 +334,13 @@ def main(config_path=None, pretrained_weights=None):
             if val_accuracy > best_val_accuracy:
                 best_val_accuracy = val_accuracy
                 base.save_weights(str(best_checkpoint_path))
-                print(f"\n  🌟 MEJOR MODELO guardado: {best_checkpoint_path.name} (Val Acc: {val_accuracy:.2f}%)")
+                print(f"\n   MEJOR MODELO guardado: {best_checkpoint_path.name} (Val Acc: {val_accuracy:.2f}%)")
         
         # Guardar checkpoint cada 5 épocas
         if (epoch + 1) % 5 == 0:
             save_path = checkpoint_dir / f"model_epoch_{epoch+1:03d}.weights.h5"
             base.save_weights(str(save_path))
-            print(f"\n  💾 Checkpoint guardado: {save_path.name}")
+            print(f"\n   Checkpoint guardado: {save_path.name}")
         
         # Detectar colapso (predicciones vacías) en dataset de validación
         if epoch > 10:
@@ -358,17 +358,17 @@ def main(config_path=None, pretrained_weights=None):
                     empty_count += 1
             
             if empty_count >= 8:
-                print(f"\n  ⚠️  ALERTA: {empty_count}/10 predicciones vacías - Posible colapso")
-                print(f"  💡 Considera detener y ajustar hiperparámetros")
+                print(f"\n  ️  ALERTA: {empty_count}/10 predicciones vacías - Posible colapso")
+                print(f"   Considera detener y ajustar hiperparámetros")
             elif empty_count > 0 and (epoch + 1) % 5 == 0:
-                print(f"  ⚡ Info: {empty_count}/10 predicciones vacías en validación")
+                print(f"   Info: {empty_count}/10 predicciones vacías en validación")
     
     # Guardar modelo final
     final_path = checkpoint_dir / "model_final.weights.h5"
     base.save_weights(str(final_path))
-    print(f"\n✅ Modelo final guardado: {final_path}")
+    print(f"\n Modelo final guardado: {final_path}")
     print("\n" + "="*70)
-    print("✅ ENTRENAMIENTO COMPLETADO")
+    print(" ENTRENAMIENTO COMPLETADO")
     print("="*70 + "\n")
 
 if __name__ == '__main__':

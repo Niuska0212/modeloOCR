@@ -1,4 +1,4 @@
-# 📖 Documentación Técnica Detallada - Modelo OCR Aether
+#  Documentación Técnica Detallada - Modelo OCR Aether
 
 ## Tabla de Contenidos
 
@@ -33,11 +33,11 @@
 
 ### 1.3 Casos de Uso del Modelo Aether
 
-- ✅ Reconocimiento de palabras aisladas (3-20 caracteres)
-- ✅ Texto en español e inglés con acentos
-- ✅ Números, fechas, códigos alfanuméricos
-- ✅ Texto impreso en múltiples fuentes
-- ⚠️ No optimizado para: texto manuscrito, textos muy largos (>20 chars), múltiples líneas
+-  Reconocimiento de palabras aisladas (3-20 caracteres)
+-  Texto en español e inglés con acentos
+-  Números, fechas, códigos alfanuméricos
+-  Texto impreso en múltiples fuentes
+- ️ No optimizado para: texto manuscrito, textos muy largos (>20 chars), múltiples líneas
 
 ---
 
@@ -243,11 +243,11 @@ Salida:   "HOLA"
 ```
 Sin blank:
 "HELLO" podría generar [H, E, L, L, O]
-Pero al colapsar: [H, E, L, O] ❌ (perdemos una L)
+Pero al colapsar: [H, E, L, O]  (perdemos una L)
 
 Con blank:
 "HELLO" genera [H, E, L, ε, L, O]
-Al colapsar: [H, E, L, L, O] ✅
+Al colapsar: [H, E, L, L, O] 
 ```
 
 #### 3.1.3 CTC Loss
@@ -297,12 +297,12 @@ def ctc_greedy_decoder(logits, input_lengths):
 ```
 
 **Ventajas**:
-- ✅ Muy rápido (O(T))
-- ✅ Suficiente para la mayoría de casos
+-  Muy rápido (O(T))
+-  Suficiente para la mayoría de casos
 
 **Desventajas**:
-- ❌ No considera todas las alineaciones posibles
-- ❌ Puede fallar en casos ambiguos
+-  No considera todas las alineaciones posibles
+-  Puede fallar en casos ambiguos
 
 **Alternativa: Beam Search**:
 - Mantiene top-k mejores secuencias
@@ -543,9 +543,9 @@ class OCRDataset:
 ```
 
 **Limitaciones**:
-- ❌ Lee desde disco en cada época (I/O bottleneck)
-- ❌ GPU subutilizada (~40-60%)
-- ❌ No prefetching
+-  Lee desde disco en cada época (I/O bottleneck)
+-  GPU subutilizada (~40-60%)
+-  No prefetching
 
 ### 5.2 Dataloader Optimizado (dataloader_optimized.py)
 
@@ -554,7 +554,7 @@ class OCRDataset:
 ```python
 def _preload_images(self):
     """Precarga todas las imágenes en RAM"""
-    print(f"🚀 Precargando {len(self.samples)} imágenes en RAM...")
+    print(f" Precargando {len(self.samples)} imágenes en RAM...")
     
     def load_single_image(item):
         path, label = item
@@ -574,13 +574,13 @@ def _preload_images(self):
             self.image_cache[path] = arr
     
     cache_size_mb = sum(arr.nbytes for arr in self.image_cache.values()) / (1024**2)
-    print(f"✅ {len(self.image_cache)} imágenes cargadas ({cache_size_mb:.1f} MB)")
+    print(f" {len(self.image_cache)} imágenes cargadas ({cache_size_mb:.1f} MB)")
 ```
 
 **Ventajas**:
-- ✅ Elimina I/O disk durante entrenamiento
-- ✅ Carga paralela inicial (ThreadPoolExecutor)
-- ✅ Acceso instantáneo a imágenes
+-  Elimina I/O disk durante entrenamiento
+-  Carga paralela inicial (ThreadPoolExecutor)
+-  Acceso instantáneo a imágenes
 
 **Costo**:
 - ~500 MB de RAM por 20K imágenes (256x32)
@@ -804,7 +804,7 @@ if epoch > 10:
             empty_count += 1
     
     if empty_count >= 8:
-        print("⚠️ ALERTA: Posible colapso del modelo")
+        print("️ ALERTA: Posible colapso del modelo")
         print("   Considera detener y ajustar hiperparámetros")
 ```
 
@@ -977,11 +977,11 @@ if simulate_italic:
 
 **Sin Augmentation**:
 - Accuracy en train: 99%
-- Accuracy en test: 75% ❌ (overfitting)
+- Accuracy en test: 75%  (overfitting)
 
 **Con Augmentation**:
 - Accuracy en train: 96%
-- Accuracy en test: 96% ✅ (generalización)
+- Accuracy en test: 96%  (generalización)
 
 ---
 
@@ -1372,7 +1372,7 @@ mini_dataset = dataset.samples[:100]
 for epoch in range(100):
     train_on_mini_dataset()
     if train_acc > 99%:
-        print("✅ Modelo puede aprender (no hay bug)")
+        print(" Modelo puede aprender (no hay bug)")
         break
 ```
 
@@ -1382,18 +1382,18 @@ for epoch in range(100):
 
 ### 11.1 Logros del Modelo
 
-✅ **Alta Precisión**: 96%+ accuracy en palabras realistas
-✅ **Generalización**: No memoriza, aprende patrones
-✅ **Eficiencia**: 150 img/s en inferencia
-✅ **Robusto**: Maneja variaciones de fuente, tamaño, ruido
-✅ **Extensible**: Fácil añadir nuevos caracteres/idiomas
+ **Alta Precisión**: 96%+ accuracy en palabras realistas
+ **Generalización**: No memoriza, aprende patrones
+ **Eficiencia**: 150 img/s en inferencia
+ **Robusto**: Maneja variaciones de fuente, tamaño, ruido
+ **Extensible**: Fácil añadir nuevos caracteres/idiomas
 
 ### 11.2 Limitaciones
 
-❌ **Palabras largas**: Accuracy baja en >15 caracteres
-❌ **Manuscrito**: No entrenado para texto manuscrito
-❌ **Multi-línea**: Solo maneja una línea de texto
-❌ **Orientación**: Asume texto horizontal
+ **Palabras largas**: Accuracy baja en >15 caracteres
+ **Manuscrito**: No entrenado para texto manuscrito
+ **Multi-línea**: Solo maneja una línea de texto
+ **Orientación**: Asume texto horizontal
 
 ### 11.3 Próximos Pasos
 

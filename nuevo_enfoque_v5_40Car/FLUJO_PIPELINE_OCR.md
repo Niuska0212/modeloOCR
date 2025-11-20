@@ -81,9 +81,9 @@ subprocess.run([
 
 **Qué hace:**
 - Lee `config.yaml` para configuración
-- **Dataloader Optimizado**:
-    - Carga imágenes de tamaño variable.
-    - Aplica **Smart Padding**: Redimensiona a 32px de alto y rellena hasta 512px de ancho.
+- **Dataloader Optimizado (`OCRDatasetOptimized`)**:
+    - Carga imágenes de tamaño variable desde disco o RAM.
+    - Aplica **Smart Padding** on-the-fly: Redimensiona a 32px de alto manteniendo aspect ratio y rellena centrado hasta 512px.
 - Entrena modelo CRNN desde cero
 - Guarda checkpoints y logs
 

@@ -20,7 +20,7 @@ sys.path.append('nuevo_enfoque')
 
 from utils import build_vocab, labels_to_text, ctc_greedy_decoder
 from model import build_crnn, CTCPredModel
-from dataloader import OCRDataset
+from dataloader_optimized import OCRDatasetOptimized
 
 def edit_distance(s1, s2):
     """Calcula distancia de Levenshtein"""
@@ -152,22 +152,23 @@ def main():
         print(f" Error: No existe el archivo de etiquetas {labels_file}")
         return
     
-
     
     print(f" Dataset de prueba: {test_dataset_dir}")
     
-    # Cargar usando OCRDataset
+    # Cargar usando OCRDatasetOptimized (con Smart Padding)
     print(" Cargando dataset de prueba...")
-    dataset = OCRDataset(
+    dataset = OCRDatasetOptimized(
         str(labels_file),
         str(images_dir),
         char2idx,
         img_w=mcfg['input_width'],
         img_h=mcfg['input_height'],
         batch_size=1,
-        split='train',  # Usar todo el dataset (no hay split)
+        split='train',  # Usar todo el dataset
         train_split=1.0,
-        seed=42
+        seed=42,
+        augment=False,      # No augmentation para test
+        cache_in_ram=True   # Acelerar lectura
     )
     
     total_samples = len(dataset.samples)
@@ -194,7 +195,7 @@ def main():
         img_path, true_label = dataset.samples[i]
         
         # Cargar y predecir
-        img = dataset._read_image(img_path)
+        img = dataset._get_image(img_path)
         images = np.expand_dims(img, axis=0)
         
         logits = base(images, training=False)
@@ -269,7 +270,7 @@ def main():
                 print(f"   Procesadas: {i+1}/{total_samples} ({rate:.1f} img/s) | Acc: {current_acc:.2f}% | ETA: {eta/60:.1f}min")
             
             # Cargar y predecir
-            img = dataset._read_image(img_path)
+            img = dataset._get_image(img_path)
             images = np.expand_dims(img, axis=0)
             
             logits = base(images, training=False)

@@ -16,6 +16,8 @@ import sys
 import os
 import random
 import numpy as np
+import uuid
+import shutil
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
     QPushButton, QLabel, QLineEdit, QSlider, QTabWidget, QFileDialog, 
@@ -215,6 +217,9 @@ class OCRMetrics:
 
 # --- 1. INTERFAZ GENERADOR DE IMÁGENES (TEST SET) ---
 class GeneratorWidget(QWidget):
+    # Señal para solicitar prueba inmediata: (ruta_imagen, ground_truth)
+    test_requested = Signal(str, str)
+
     def __init__(self, ocr_engine):
         super().__init__()
         self.ocr_engine = ocr_engine
@@ -284,7 +289,9 @@ class GeneratorWidget(QWidget):
             row += 1
 
         # Botones
-        self.generate_btn = QPushButton("Generar Imagen ")
+        # Botones
+        self.generate_btn = QPushButton("Probar Ahora 🚀")
+        self.generate_btn.setStyleSheet("background-color: #4CAF50; color: white; font-weight: bold; padding: 8px;")
         self.save_btn = QPushButton("Guardar como PNG (TEST_IMAGES) ")
         self.save_btn.setEnabled(False)
         
@@ -307,7 +314,8 @@ class GeneratorWidget(QWidget):
         main_layout.addWidget(canvas_group, 1)
 
     def connect_signals(self):
-        self.generate_btn.clicked.connect(self.generate_and_display_image)
+        # El botón ahora dispara el flujo de prueba inmediata
+        self.generate_btn.clicked.connect(self.on_test_now)
         self.save_btn.clicked.connect(self.save_image)
         self.word_input.textChanged.connect(self.word_changed)
         self.font_combo.currentTextChanged.connect(lambda: self.generate_and_display_image())
@@ -458,7 +466,36 @@ class GeneratorWidget(QWidget):
                 print(f" Imagen de prueba guardada en: {save_path}")
             except Exception as e:
                 print(f" Error al guardar la imagen: {e}")
+    def on_test_now(self):
+        """Genera la imagen, la guarda temporalmente con nombre seguro y solicita prueba."""
+        # 1. Asegurar que la imagen está generada y actualizada
+        self.generate_and_display_image()
+        
+        if self.current_pil_image is None:
+            return
 
+        # 2. Obtener texto (Ground Truth)
+        text = self.word_input.text().strip()
+        if not text: return
+
+        # 3. Guardar en carpeta temporal con nombre SEGURO (UUID)
+        # Esto evita problemas con caracteres especiales en el nombre del archivo
+        temp_dir = os.path.join(os.getcwd(), "TEMP_GEN_IMAGES")
+        os.makedirs(temp_dir, exist_ok=True)
+        
+        # Nombre seguro: temp_uuid.png
+        safe_filename = f"temp_{uuid.uuid4().hex[:8]}.png"
+        save_path = os.path.join(temp_dir, safe_filename)
+        
+        try:
+            self.current_pil_image.save(save_path)
+            print(f" Imagen temporal guardada en: {save_path}")
+            
+            # 4. Emitir señal para que la ventana principal cambie de pestaña y pruebe
+            self.test_requested.emit(save_path, text)
+            
+        except Exception as e:
+            print(f" Error al guardar imagen temporal: {e}")
 
 # --- 2. INTERFAZ PROBADOR DE MODELO OCR ---
 class TesterWidget(QWidget):
@@ -655,6 +692,26 @@ class TesterWidget(QWidget):
         self.cer_value_label.findChild(QLabel).setText(cer_text)
         self.matrix_output.setText(matrix_detail)
 
+    def load_and_test(self, image_path, ground_truth):
+        """Carga una imagen y ejecuta la prueba automáticamente (llamado desde Generator)."""
+        if not os.path.exists(image_path):
+            print(f"Error: No se encuentra la imagen {image_path}")
+            return
+
+        self.loaded_image_path = image_path
+        self.image_path_label.setText(os.path.basename(image_path))
+        
+        # Mostrar preview
+        pixmap = QPixmap(image_path)
+        self.preview_label.setPixmap(pixmap.scaled(self.preview_label.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        
+        # Setear Ground Truth
+        self.ground_truth_input.setText(ground_truth)
+        
+        # Habilitar y Ejecutar
+        self.check_evaluation_ready()
+        self.evaluate_ocr()
+
 # --- CLASE PRINCIPAL DE VENTANA ---
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -676,7 +733,11 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(self.tabs)
         
         # Pestaña 1: Generador de Imágenes
+        # Pestaña 1: Generador de Imágenes
         self.generator_widget = GeneratorWidget(self.ocr_engine)
+        # Conectar señal de prueba
+        self.generator_widget.test_requested.connect(self.on_test_requested)
+        
         self.tabs.addTab(self.generator_widget, "1. Generador de Imagen de Prueba (Test Set)")
         
         # Pestaña 2: Probador de Modelo
@@ -688,6 +749,15 @@ class MainWindow(QMainWindow):
         info_label = QLabel("INFO: Usando modelo real (model_best.weights.h5). Usa la pestaña 2 para evaluar.")
         info_label.setStyleSheet("color: #777; padding: 5px;")
         main_layout.addWidget(info_label)
+
+    @Slot(str, str)
+    def on_test_requested(self, image_path, ground_truth):
+        """Maneja la solicitud de prueba desde el generador."""
+        # 1. Cambiar a la pestaña del probador (índice 1)
+        self.tabs.setCurrentIndex(1)
+        
+        # 2. Cargar datos y ejecutar prueba en el widget tester
+        self.tester_widget.load_and_test(image_path, ground_truth)
 
 if __name__ == "__main__":
 

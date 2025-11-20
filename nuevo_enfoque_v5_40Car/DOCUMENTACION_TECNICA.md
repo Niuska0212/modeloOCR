@@ -152,16 +152,26 @@ x = Bidirectional(LSTM(128, return_sequences=True, dropout=0.2))(x)
 
 #### 7.1.4 Smart Padding (Nuevo en V6)
 
-**Problema**: Palabras cortas se deformaban al estirarlas a un ancho fijo, y palabras largas perdían detalle.
+**Problema**: Palabras cortas se deformaban al estirarlas a un ancho fijo (resize simple), y palabras largas perdían detalle al comprimirlas. Esto causaba una discrepancia entre lo que el modelo veía en entrenamiento vs. inferencia.
 
-**Solución**:
-- **Tight Generation**: Las imágenes se generan al tamaño exacto del texto (ancho variable).
-- **Smart Padding (Dataloader)**:
-    1. Se recibe imagen de ancho variable (ej. 100px o 400px).
-    2. Se redimensiona proporcionalmente para que la altura sea 32px.
-    3. Se crea un canvas blanco de **512x32**.
-    4. Se pega la imagen redimensionada en el centro (o izquierda) del canvas.
-- **Resultado**: Todas las imágenes entran al modelo con 512x32, pero sin deformación de aspecto.
+**Solución Técnica**:
+Se implementó una lógica de preprocesamiento personalizada en `dataloader_optimized.py` (método `_get_image`) que preserva la relación de aspecto:
+
+1.  **Carga**: Se lee la imagen original de ancho variable (ej. 100px o 400px).
+2.  **Cálculo de Dimensiones**:
+    - Se fija la altura objetivo en **32px**.
+    - Se calcula el nuevo ancho proporcional: `new_w = int(img_w * (32 / img_h))`.
+3.  **Resize Proporcional**: Se redimensiona la imagen a `(new_w, 32)` usando interpolación `BILINEAR` (PIL).
+4.  **Canvas**: Se crea un tensor de ceros (fondo negro/blanco según normalización) de tamaño fijo **512x32**.
+5.  **Padding Centrado**:
+    - Se calcula el offset para centrar: `start_x = (512 - new_w) // 2`.
+    - Se inserta la imagen redimensionada en el centro del canvas.
+    - Si `new_w > 512`, se hace un resize forzado a 512x32 (caso extremo).
+
+**Resultado**:
+- Todas las imágenes entran al modelo con tensor `(512, 32, 1)`.
+- **Cero distorsión** de caracteres: Una "a" tiene el mismo ancho en una palabra corta que en una larga.
+- Mejora drástica en generalización (Word Accuracy subió de ~60% a >97%).
 
 #### 7.1.5 Variable Tracking (Nuevo en V6)
 
@@ -562,11 +572,16 @@ mixed_precision.set_global_policy(policy)
 
 | Optimización | Tiempo/época | GPU Util | VRAM |
 |--------------|--------------|----------|------|
-| Baseline | 120s | 45% | 4GB |
+| Baseline (Dataloader simple) | 120s | 45% | 4GB |
 | + Memory Growth | 120s | 45% | 3GB |
-| + Caché RAM | 60s | 85% | 3GB |
-| + XLA + CUDNN | 45s | 90% | 3GB |
-| + Mixed FP16 | 30s | 95% | 2GB |
+| **+ OCRDatasetOptimized (RAM Cache)** | **45s** | **90%** | **5GB** |
+| + XLA + CUDNN | 40s | 95% | 5GB |
+
+**Detalles de OCRDatasetOptimized**:
+- **Caché en RAM**: Al iniciar, carga todas las imágenes decodificadas en memoria (si caben). Esto elimina la latencia de I/O de disco durante el entrenamiento.
+- **ThreadPoolExecutor**: Utiliza múltiples hilos para la carga inicial y el preprocesamiento on-the-fly.
+- **Prefetching**: Usa `tf.data.Dataset.prefetch(AUTOTUNE)` para preparar el siguiente batch mientras la GPU procesa el actual.
+- **Eliminación de OpenCV**: Se migró todo el pipeline a **Pillow (PIL)** para evitar bloqueos de GIL y conflictos de threading que tenía `cv2`.
 
 ---
 

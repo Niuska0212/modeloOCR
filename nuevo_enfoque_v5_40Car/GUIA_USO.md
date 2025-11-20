@@ -37,10 +37,11 @@ python pipe_limpio_20k.py
 #  Modelo entrenado guardado en: dataset_entrenamiento/checkpoints/
 ```
 
-### 1.3 Evaluar Modelo
+### 1.3 Evaluar Modelo (Estándar de Oro)
 
 ```bash
-# Test de generalización
+# Test de generalización (Recomendado)
+# Evalúa en 20,000 muestras NUNCA vistas, usando Smart Padding correcto.
 python test_generalization.py
 
 # Ver resultados en: test_results/generalization_test_results.csv

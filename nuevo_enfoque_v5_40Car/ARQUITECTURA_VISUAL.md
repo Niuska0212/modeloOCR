@@ -17,11 +17,12 @@
                                     │
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                      PREPROCESAMIENTO                                   │
-│  • Resize: 512x32                                                       │
-│  • Grayscale (1 canal)                                                  │
-│  • Normalización: pixels / 255.0                                        │
-│  • Shape: (batch, 32, 512, 1)                                          │
+│                      PREPROCESAMIENTO (Smart Padding)                   │
+│  1. Resize Proporcional: Altura fija 32px, Ancho variable (new_w)       │
+│  2. Canvas: Tensor 512x32 (Relleno de ceros/blanco)                     │
+│  3. Centrado: Pegar imagen en (512 - new_w) // 2                        │
+│  4. Normalización: pixels / 255.0                                       │
+│  • Output Shape: (batch, 32, 512, 1)                                    │
 └─────────────────────────────────────────────────────────────────────────┘
                                     │
                                     ▼

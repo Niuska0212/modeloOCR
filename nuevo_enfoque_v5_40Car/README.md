@@ -27,8 +27,9 @@ Sistema de Reconocimiento Óptico de Caracteres (OCR) de alta precisión basado 
 ##  Características
 
 - ** Alta Precisión**: Modelo CRNN optimizado con **>97% de accuracy** en palabras realistas
-- ** Alto Rendimiento**: Dataloader optimizado con caché en RAM y prefetching multi-threaded
-- ** Data Augmentation V6**: **Smart Padding**, **Tight Images** (imágenes ajustadas al texto), Tracking Variable y 10+ transformaciones
+- ** Alto Rendimiento**: Dataloader optimizado (`OCRDatasetOptimized`) con caché en RAM y prefetching.
+- ** Smart Padding (V6)**: Preprocesamiento inteligente que preserva la relación de aspecto de las palabras, centrando la imagen en un canvas de 512px. **Elimina la distorsión** en palabras cortas.
+- ** Tight Images**: Generación de dataset con ancho variable ajustado al contenido.
 - ** Vocabulario Extendido**: Soporte para español (incluyendo acentos) e inglés
 - ** Arquitectura High-Res**: Resolución horizontal duplicada (256 time-steps) para leer frases largas
 - ** Métricas Detalladas**: Word Accuracy, CER (Character Error Rate), análisis por longitud

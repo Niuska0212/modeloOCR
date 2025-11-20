@@ -85,7 +85,8 @@ DEFAULT_CONFIG = {
         'bg_texture': 0.10,            # 10% con textura de fondo
         'spacing_probability': 0.40,   # 40% de imágenes con espaciado modificado
         'spacing_range': (-2, 6),      # Rango de espaciado (tracking) en píxeles
-        'min_width': 512,              # Ancho mínimo para Smart Padding
+        'spacing_range': (-2, 6),      # Rango de espaciado (tracking) en píxeles
+        'min_width': 0,                # Ancho mínimo 0 para imágenes "tight"
     },
     'font_variations': {
         'enable_bold_simulation': True,  # Simular bold
@@ -486,7 +487,9 @@ def generar_imagen_texto(
     )
     
     #  SMART PADDING: Asegurar ancho mínimo (512px) para evitar distorsión en resize
-    min_width = aug_cfg.get('min_width', 512)
+    #  MODIFICACIÓN: Se elimina el ancho mínimo para generar imágenes "tight" (ajustadas al texto)
+    #  El dataloader se encargará del padding.
+    min_width = aug_cfg.get('min_width', 0) # Default cambiado a 0
     if width < min_width:
         width = min_width
     

@@ -87,27 +87,52 @@ class OCRMetrics:
     def predict(self, image_path_or_pil):
         """
         Realiza inferencia real sobre una imagen.
+        Aplica 'Smart Padding' para ajustar la imagen al ancho esperado por el modelo (512)
+        sin distorsionarla.
         """
         if not self.is_loaded:
             return "ERROR_MODELO_NO_CARGADO"
 
-        # Preprocesamiento de imagen
-        if isinstance(image_path_or_pil, str):
-            img = tf.io.read_file(image_path_or_pil)
-            img = tf.io.decode_png(img, channels=1)
-        else:
-            # Convertir PIL a Tensor
-            img = image_path_or_pil.convert('L') # Grayscale
-            img = np.array(img)
-            img = np.expand_dims(img, axis=-1) # [H, W, 1]
-            img = tf.convert_to_tensor(img, dtype=tf.uint8)
+        # Preprocesamiento de imagen usando PIL (Igual que dataloader_optimized.py)
+        try:
+            if isinstance(image_path_or_pil, str):
+                img = Image.open(image_path_or_pil).convert('L')
+            else:
+                img = image_path_or_pil.convert('L')
+                
+            # --- SMART PADDING (Lógica exacta del Dataloader) ---
+            target_h = self.mcfg['input_height']
+            target_w = self.mcfg['input_width']
+            
+            # 1. Resize manteniendo aspect ratio para altura target_h (32)
+            w, h = img.size
+            scale = target_h / h
+            new_w = int(w * scale)
+            img = img.resize((new_w, target_h), Image.BILINEAR)
+            
+            # 2. Crear canvas de tamaño final (target_w, target_h) con fondo BLANCO (255)
+            final_img = Image.new('L', (target_w, target_h), color=255)
+            
+            # 3. Pegar imagen centrada
+            if new_w > target_w:
+                # Si es más grande, forzar resize al ancho máximo
+                img = img.resize((target_w, target_h), Image.BILINEAR)
+                final_img.paste(img, (0, 0))
+            else:
+                # Centrar
+                paste_x = (target_w - new_w) // 2
+                final_img.paste(img, (paste_x, 0))
+            
+            # Convertir a Tensor y Normalizar
+            img_array = np.array(final_img).astype(np.float32) / 255.0
+            img_array = np.expand_dims(img_array, axis=-1) # [H, W, 1]
+            
+            # Batch dimension
+            images = tf.convert_to_tensor([img_array], dtype=tf.float32) # [1, H, W, C]
 
-        # Resize y Normalización (igual que en dataloader)
-        img = tf.image.resize(img, [self.mcfg['input_height'], self.mcfg['input_width']])
-        img = tf.cast(img, tf.float32) / 255.0
-        
-        # Batch dimension
-        images = tf.expand_dims(img, axis=0) # [1, H, W, C]
+        except Exception as e:
+            print(f"Error en preprocesamiento: {e}")
+            return "ERROR_PREPROC"
 
         # Inferencia
         logits = self.base_model(images, training=False)
@@ -194,26 +219,21 @@ class GeneratorWidget(QWidget):
         super().__init__()
         self.ocr_engine = ocr_engine
         self.current_pil_image = None
-        
-        # Intentar cargar una fuente del directorio 'fonts' si existe
-        self.font = None
-        try:
-            # Buscar fuentes en ./fonts
-            font_dir = Path("fonts")
-            font_path = "arial.ttf" # Default fallback
-            if font_dir.exists():
-                fonts = list(font_dir.glob("*.ttf")) + list(font_dir.glob("*.otf"))
-                if fonts:
-                    font_path = str(fonts[0]) # Usar la primera fuente encontrada
-            
-            self.font = ImageFont.truetype(font_path, 32) # Tamaño 32 para acercarse al target
-        except IOError:
-            # Opción 2: Fallback a la fuente por defecto
-            self.font = ImageFont.load_default()
-            
+        self.font_map = {} # Nombre -> Ruta
         self.setup_ui()
         self.connect_signals()
         
+    def load_fonts(self):
+        """Carga fuentes disponibles en el directorio fonts/"""
+        font_dir = Path("fonts")
+        self.font_map = {"Default": None}
+        
+        if font_dir.exists():
+            for ext in ['*.ttf', '*.otf']:
+                for font_path in font_dir.glob(ext):
+                    self.font_map[font_path.name] = str(font_path)
+        
+        return list(self.font_map.keys())
 
     def setup_ui(self):
         main_layout = QHBoxLayout(self)
@@ -223,11 +243,19 @@ class GeneratorWidget(QWidget):
         controls_layout = QGridLayout(controls_group)
         
         # Entrada de Palabra
-        self.word_input = QLineEdit("BIOPROCESO") 
-        self.word_input.setMaxLength(40) # AUMENTADO A 40
+        self.word_input = QLineEdit("Bioproceso") 
+        self.word_input.setMaxLength(40)
         self.word_input.setPlaceholderText("Máx 40 caracteres")
-        controls_layout.addWidget(QLabel("Palabra a generar (Simple):"), 0, 0)
+        controls_layout.addWidget(QLabel("Palabra a generar:"), 0, 0)
         controls_layout.addWidget(self.word_input, 0, 1)
+
+        # Selector de Fuente
+        from PySide6.QtWidgets import QComboBox # Importación local o mover arriba
+        self.font_combo = QComboBox()
+        fonts = self.load_fonts()
+        self.font_combo.addItems(fonts)
+        controls_layout.addWidget(QLabel("Fuente:"), 1, 0)
+        controls_layout.addWidget(self.font_combo, 1, 1)
 
         # Sliders
         self.sliders = {}
@@ -238,7 +266,7 @@ class GeneratorWidget(QWidget):
             "blur": ("Desenfoque/Movido (px)", 0, 10, 0)
         }
         
-        row = 1
+        row = 2
         for key, (label_text, min_val, max_val, default_val) in slider_data.items():
             label = QLabel(label_text.replace("(%)", f"({default_val}%)").replace("(°)", f"({default_val}°)")
                            .replace("(px)", f"({default_val}px)"))
@@ -282,6 +310,7 @@ class GeneratorWidget(QWidget):
         self.generate_btn.clicked.connect(self.generate_and_display_image)
         self.save_btn.clicked.connect(self.save_image)
         self.word_input.textChanged.connect(self.word_changed)
+        self.font_combo.currentTextChanged.connect(lambda: self.generate_and_display_image())
         
         for key, (slider, label) in self.sliders.items():
             slider.valueChanged.connect(lambda value, k=key: self.slider_changed(value, k))
@@ -299,17 +328,23 @@ class GeneratorWidget(QWidget):
             self.generate_and_display_image()
 
     def word_changed(self, text):
-        # Permitir todos los caracteres, solo limpiar espacios extra
-        # El modelo debe ser capaz de manejar lo que esté en su vocabulario
-        clean_text = text # No filtrar agresivamente
-        
-        # Solo si quieres forzar mayúsculas (opcional, depende del modelo)
-        # clean_text = text.upper() 
-        
         self.generate_and_display_image()
 
+    def get_current_font(self):
+        font_name = self.font_combo.currentText()
+        font_path = self.font_map.get(font_name)
+        
+        try:
+            if font_path:
+                return ImageFont.truetype(font_path, 32)
+            else:
+                return ImageFont.load_default()
+        except Exception:
+            return ImageFont.load_default()
+
     def generate_and_display_image(self):
-        text = self.word_input.text().upper().strip()
+        # CORRECCIÓN: Permitir minúsculas (quitar .upper())
+        text = self.word_input.text().strip()
         
         if not text:
             self.image_label.clear()
@@ -317,29 +352,32 @@ class GeneratorWidget(QWidget):
             self.current_pil_image = None
             return
 
+        # Cargar fuente seleccionada
+        font = self.get_current_font()
+
         # --- CÁLCULO DE TAMAÑO Y SMART PADDING (Igual que dataset_creator) ---
         # Necesitamos un objeto draw dummy para medir texto
         dummy_img = Image.new('RGB', (1, 1))
         dummy_draw = ImageDraw.Draw(dummy_img)
         
         try:
-            text_w = dummy_draw.textlength(text, font=self.font)
+            text_w = dummy_draw.textlength(text, font=font)
             # Estimación de altura (ascent + descent)
-            ascent, descent = self.font.getmetrics()
+            ascent, descent = font.getmetrics()
             text_h = ascent + descent
         except (AttributeError, NotImplementedError):
-            text_w, text_h = dummy_draw.textsize(text, font=self.font)
+            text_w, text_h = dummy_draw.textsize(text, font=font)
 
-        # Configuración de Padding y Tamaño Mínimo (Smart Padding)
+        # Configuración de Padding y Tamaño (Ajustado a la palabra)
         padding = 10
-        min_width = 512 # Coincidir con config.yaml input_width
         
-        # Calcular dimensiones finales
-        final_w = max(int(text_w + padding * 2), min_width)
+        # Calcular dimensiones finales (Ajustado al contenido)
+        final_w = int(text_w + padding * 2)
         final_h = int(text_h + padding * 2)
         
-        # Asegurar altura mínima razonable (e.g. 64px) para que no quede muy "flaco"
-        final_h = max(final_h, 64)
+        # Asegurar altura mínima razonable para visualización
+        final_h = max(final_h, 50)
+        final_w = max(final_w, 100) # Mínimo razonable para que no sea diminuto
 
         # Crear imagen con el tamaño correcto
         img = Image.new('RGB', (final_w, final_h), color='white')
@@ -355,7 +393,7 @@ class GeneratorWidget(QWidget):
         contrast_factor = self.sliders['contrast'][0].value() / 100.0
         fill_level = int(255 * (1 - (contrast_factor * 0.8 + 0.2)))
         
-        draw.text((x, y), text, font=self.font, fill=(fill_level, fill_level, fill_level))
+        draw.text((x, y), text, font=font, fill=(fill_level, fill_level, fill_level))
         
         # 4. Aplicar Rotación
         rotation_val = self.sliders['rotation'][0].value()
@@ -374,6 +412,9 @@ class GeneratorWidget(QWidget):
         noise_val = self.sliders['noise'][0].value() / 100.0 # 0.0 a 1.0
         if noise_val > 0.01:
             img_array = np.array(img)
+            # CORRECCIÓN: Definir dimensiones de la imagen actual
+            img_h, img_w = img_array.shape[:2]
+            
             # Aplicar ruido de sal y pimienta
             num_noise = int(img_w * img_h * noise_val * 0.1) # 10% de los pixeles
             for _ in range(num_noise):

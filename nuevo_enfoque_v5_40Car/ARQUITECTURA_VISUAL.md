@@ -1,11 +1,12 @@
-#  Visualización de la Arquitectura - Modelo OCR Aether
+```
+# Visualización de la Arquitectura - Modelo OCR Aether
 
 ## Diagrama de Flujo Completo
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                         ENTRADA: IMAGEN DE TEXTO                        │
-│                              (256 x 32 píxeles)                         │
+│                              (512 x 32 píxeles)                         │
 │                                                                         │
 │  ╔═══════════════════════════════════════════════════════════════════╗ │
 │  ║  H  O  L  A     M  U  N  D  O                                     ║ │
@@ -17,10 +18,10 @@
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                      PREPROCESAMIENTO                                   │
-│  • Resize: 256x32                                                       │
+│  • Resize: 512x32                                                       │
 │  • Grayscale (1 canal)                                                  │
 │  • Normalización: pixels / 255.0                                        │
-│  • Shape: (batch, 32, 256, 1)                                          │
+│  • Shape: (batch, 32, 512, 1)                                          │
 └─────────────────────────────────────────────────────────────────────────┘
                                     │
                                     ▼
@@ -28,11 +29,11 @@
 │                    BLOQUE CONVOLUCIONAL 1                               │
 │  ┌────────────────────────────────────────────────────────────────┐    │
 │  │  Conv2D(32 filtros, kernel 3x3, ReLU)                          │    │
-│  │  Input:  (batch, 32, 256, 1)                                   │    │
-│  │  Output: (batch, 32, 256, 32)                                  │    │
+│  │  Input:  (batch, 32, 512, 1)                                   │    │
+│  │  Output: (batch, 32, 512, 32)                                  │    │
 │  │                                                                  │    │
 │  │  MaxPool2D(2x2)                                                 │    │
-│  │  Output: (batch, 16, 128, 32)                                  │    │
+│  │  Output: (batch, 16, 256, 32)                                  │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 │  Función: Detecta bordes y características básicas                      │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -42,11 +43,11 @@
 │                    BLOQUE CONVOLUCIONAL 2                               │
 │  ┌────────────────────────────────────────────────────────────────┐    │
 │  │  Conv2D(64 filtros, kernel 3x3, ReLU)                          │    │
-│  │  Input:  (batch, 16, 128, 32)                                  │    │
-│  │  Output: (batch, 16, 128, 64)                                  │    │
+│  │  Input:  (batch, 16, 256, 32)                                  │    │
+│  │  Output: (batch, 16, 256, 64)                                  │    │
 │  │                                                                  │    │
-│  │  MaxPool2D(2x2)                                                 │    │
-│  │  Output: (batch, 8, 64, 64)                                    │    │
+│  │  MaxPool2D(2x1)                                                 │    │
+│  │  Output: (batch, 8, 256, 64)                                   │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 │  Función: Detecta patrones más complejos (curvas, formas)              │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -56,11 +57,11 @@
 │                    BLOQUE CONVOLUCIONAL 3                               │
 │  ┌────────────────────────────────────────────────────────────────┐    │
 │  │  Conv2D(128 filtros, kernel 3x3, ReLU)                         │    │
-│  │  Input:  (batch, 8, 64, 64)                                    │    │
-│  │  Output: (batch, 8, 64, 128)                                   │    │
+│  │  Input:  (batch, 8, 256, 64)                                   │    │
+│  │  Output: (batch, 8, 256, 128)                                  │    │
 │  │                                                                  │    │
 │  │  MaxPool2D(2x1)  ️ Solo reduce altura                         │    │
-│  │  Output: (batch, 4, 64, 128)                                   │    │
+│  │  Output: (batch, 4, 256, 128)                                  │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 │  Función: Features de alto nivel (partes de caracteres)                │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -70,8 +71,8 @@
 │                    BLOQUE CONVOLUCIONAL 4                               │
 │  ┌────────────────────────────────────────────────────────────────┐    │
 │  │  Conv2D(256 filtros, kernel 3x3, ReLU)                         │    │
-│  │  Input:  (batch, 4, 64, 128)                                   │    │
-│  │  Output: (batch, 4, 64, 256)                                   │    │
+│  │  Input:  (batch, 4, 256, 128)                                  │    │
+│  │  Output: (batch, 4, 256, 256)                                  │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 │  Función: Representación rica de características                        │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -81,16 +82,16 @@
 │                    RESHAPE A SECUENCIA                                  │
 │  ┌────────────────────────────────────────────────────────────────┐    │
 │  │  Permute(2, 1, 3)  [B, W, H, C]                                │    │
-│  │  De: (batch, 4, 64, 256)                                       │    │
-│  │  A:  (batch, 64, 4, 256)                                       │    │
+│  │  De: (batch, 4, 256, 256)                                      │    │
+│  │  A:  (batch, 256, 4, 256)                                      │    │
 │  │                                                                  │    │
 │  │  Reshape(-1, 1024)  [B, W, H*C]                                │    │
-│  │  Output: (batch, 64, 1024)                                     │    │
+│  │  Output: (batch, 256, 1024)                                    │    │
 │  │          └─────┘  └─────┘                                      │    │
-│  │          64 pasos  1024 features                               │    │
+│  │          256 pasos 1024 features                               │    │
 │  │          temporales por paso                                    │    │
 │  └────────────────────────────────────────────────────────────────┘    │
-│  Cada "paso temporal" representa ~4 píxeles de ancho                    │
+│  Cada "paso temporal" representa ~2 píxeles de ancho                    │
 └─────────────────────────────────────────────────────────────────────────┘
                                     │
                                     ▼
@@ -105,7 +106,7 @@
 │  │  A ← LA ← OLA ← HOLA (contexto futuro)                         │    │
 │  │                                                                  │    │
 │  │  Concatenación: 128 + 128 = 256 features                       │    │
-│  │  Output: (batch, 64, 256)                                      │    │
+│  │  Output: (batch, 256, 256)                                     │    │
 │  │  Dropout: 20%                                                   │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 │  Función: Captura contexto bidireccional                                │
@@ -115,8 +116,8 @@
 ┌─────────────────────────────────────────────────────────────────────────┐
 │               LSTM BIDIRECCIONAL CAPA 2                                 │
 │  ┌────────────────────────────────────────────────────────────────┐    │
-│  │  Input:  (batch, 64, 256)                                      │    │
-│  │  Output: (batch, 64, 256)                                      │    │
+│  │  Input:  (batch, 256, 256)                                     │    │
+│  │  Output: (batch, 256, 256)                                     │    │
 │  │  Dropout: 20%                                                   │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 │  Función: Refina contexto, modela dependencias a largo plazo            │
@@ -127,14 +128,14 @@
 │                     CAPA DE SALIDA                                      │
 │  ┌────────────────────────────────────────────────────────────────┐    │
 │  │  Dense(75, activation='linear')                                 │    │
-│  │  Input:  (batch, 64, 256)                                      │    │
-│  │  Output: (batch, 64, 75)  ️ Logits                            │    │
+│  │  Input:  (batch, 256, 256)                                     │    │
+│  │  Output: (batch, 256, 75)  ️ Logits                           │    │
 │  │          └─────┘  └───┘                                        │    │
-│  │          64 pasos  75 clases                                    │    │
+│  │          256 pasos 75 clases                                   │    │
 │  │          temporales (alphabet)                                  │    │
 │  │                                                                  │    │
 │  │  Softmax: Convierte logits a probabilidades                     │    │
-│  │  Output: (batch, 64, 75)  ️ Probabilidades                    │    │
+│  │  Output: (batch, 256, 75)  ️ Probabilidades                   │    │
 │  └────────────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────────────┘
                                     │
@@ -142,7 +143,7 @@
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                    CTC DECODER (Greedy)                                 │
 │  ┌────────────────────────────────────────────────────────────────┐    │
-│  │  Para cada time step (64 posiciones):                          │    │
+│  │  Para cada time step (256 posiciones):                         │    │
 │  │    1. Elegir clase con mayor probabilidad                       │    │
 │  │    2. Colapsar repeticiones consecutivas                        │    │
 │  │    3. Eliminar blanks (ε)                                       │    │

@@ -51,17 +51,18 @@ subprocess.run(
 
 ---
 
-### **PASO 2: Crear Imágenes desde Labels**
+### **PASO 2: Crear Imágenes desde Labels (Tight Generation)**
 
 **Script:** `dataset_creator_v2.py`
 
 **Qué hace:**
 - Lee `labels.txt`
 - Genera imágenes PNG (una por cada línea)
+- **Tight Images**: Genera la imagen al tamaño exacto del texto (sin ancho mínimo).
 - Aplica augmentation (rotación, blur, ruido, etc.)
 - Guarda en `dataset_entrenamiento/dataset/`
 
-**Comando actual en `pipe_limpio.py` (líneas 142-148):**
+**Comando actual en `pipe_limpio.py`:**
 ```python
 subprocess.run([
     sys.executable, "dataset_creator_v2.py",
@@ -72,25 +73,17 @@ subprocess.run([
 ], cwd=str(dataset_creator_dir))
 ```
 
-**️ PROBLEMA DETECTADO:**
-El `dataset_creator_v2.py` tiene un **import incorrecto** en la línea 35-38:
-```python
-from generador_palabras_realistas import (
-    generar_palabras_realistas  # ← Esta función NO EXISTE
-)
-```
-
-** SOLUCIÓN: Simplemente NO SE USA** porque `pipe_limpio.py` genera el archivo `labels.txt` primero y luego `dataset_creator_v2.py` lo lee con `--archivo-palabras`. El import es innecesario para tu flujo actual.
-
 ---
 
-### **PASO 3: Entrenar Modelo**
+### **PASO 3: Entrenar Modelo (Smart Padding)**
 
 **Script:** `train.py`
 
 **Qué hace:**
 - Lee `config.yaml` para configuración
-- Carga imágenes del dataset
+- **Dataloader Optimizado**:
+    - Carga imágenes de tamaño variable.
+    - Aplica **Smart Padding**: Redimensiona a 32px de alto y rellena hasta 512px de ancho.
 - Entrena modelo CRNN desde cero
 - Guarda checkpoints y logs
 
@@ -101,13 +94,10 @@ dataset:
   fonts_dir: fonts
   images_dir: dataset_entrenamiento/dataset
   labels_path: dataset_entrenamiento/dataset/labels.txt
+  max_text_length: 40
 
-training:
-  batch_size: 96
-  epochs: 100
-  learning_rate: 0.001
-  checkpoint_dir: dataset_entrenamiento/checkpoints
-  logs_dir: dataset_entrenamiento/logs
+model:
+  input_width: 512 # Ancho fijo para el modelo
 ```
 
 ---

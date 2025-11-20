@@ -144,13 +144,13 @@ dataset:
 
 model:
   input_height: 32
-  input_width: 256
+  input_width: 512
   channels: 1
   vocab_chars: '%+-.\/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁáéíñóú'
   include_blank: true
 
 training:
-  batch_size: 96        # ️ Reducir si OOM
+  batch_size: 64        # ️ Reducir si OOM (512px usa más RAM)
   epochs: 100           # ️ Ajustar según necesidad
   learning_rate: 0.001
   warmup_epochs: 3
@@ -164,7 +164,7 @@ training:
 # Entrenar desde cero
 python train.py
 
-# Con GPU, toma ~10 min para 20K imágenes
+# Con GPU, toma ~15 min para 20K imágenes
 # Monitorear progreso en tiempo real
 ```
 
@@ -175,7 +175,7 @@ python train.py
  Dataset: mi_dataset/labels.txt
  Imágenes: mi_dataset
  Épocas: 100
- Batch size: 96
+ Batch size: 64
  Learning rate: 0.001
 
  Vocabulario: 75 caracteres
@@ -184,16 +184,16 @@ python train.py
 
  Dataset TRAIN: 14000 muestras
  Dataset VAL: 6000 muestras
- Steps por época (train): 145
+ Steps por época (train): 219
 
- Modelo compilado: 4,567,891 parámetros
+ Modelo compilado: ~2,000,000 parámetros
 
  Iniciando entrenamiento...
 ======================================================================
 Época 1/100
 ======================================================================
  Learning Rate: 0.000333
-  [████████████████████████████████████████] 100.0% | Step 145/145 | Loss:  2.3456
+  [████████████████████████████████████████] 100.0% | Step 219/219 | Loss:  2.3456
 
    Loss promedio de la época: 2.3456
    Loss mínimo: 1.8923
@@ -257,13 +257,13 @@ def cargar_modelo(config_path='config.yaml', checkpoint_path=None):
     
     return model, idx2char
 
-def preprocesar_imagen(imagen_path, img_w=256, img_h=32):
+def preprocesar_imagen(imagen_path, img_w=512, img_h=32):
     """Preprocesa imagen para el modelo"""
     img = Image.open(imagen_path).convert('L')
     img = img.resize((img_w, img_h), Image.BILINEAR)
     arr = np.array(img).astype(np.float32) / 255.0
-    arr = np.expand_dims(arr, axis=-1)  # (32, 256, 1)
-    arr = np.expand_dims(arr, axis=0)   # (1, 32, 256, 1)
+    arr = np.expand_dims(arr, axis=-1)  # (32, 512, 1)
+    arr = np.expand_dims(arr, axis=0)   # (1, 32, 512, 1)
     return arr
 
 def predecir(modelo, imagen_path, idx2char):
@@ -441,11 +441,11 @@ vocab_chars: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz@#$%
 ```python
 # En config.yaml:
 model:
-  input_width: 512  # ️ Aumentar (antes 256)
+  input_width: 1024  # ️ Aumentar (antes 512)
   input_height: 32
   
 # En model.py, ajustar Reshape:
-x = layers.Reshape((-1, 2048))(x)  # ️ 4*512 = 2048 (antes 1024)
+x = layers.Reshape((-1, 4096))(x)  # ️ 4*1024 = 4096 (antes 2048)
 ```
 
 **Trade-off**: Más ancho = más parámetros = más memoria = más lento
@@ -613,7 +613,7 @@ def entrenar_multi_gpu():
     with strategy.scope():
         # Build modelo dentro del scope
         idx2char, char2idx = build_vocab(vocab_chars, include_blank=True)
-        base = build_crnn(input_shape=(32, 256, 1), num_classes=len(idx2char))
+        base = build_crnn(input_shape=(32, 512, 1), num_classes=len(idx2char))
         model = CTCPredModel(base, idx2char, char2idx)
         
         optimizer = Adam(learning_rate=0.001)
@@ -663,11 +663,11 @@ exportar_tflite(modelo.base, 'ocr_mobile.tflite')
 Interpreter tflite = new Interpreter(loadModelFile("ocr_mobile.tflite"));
 
 // Preparar input
-float[][][][] input = new float[1][32][256][1];
+float[][][][] input = new float[1][32][512][1];
 // ... llenar con imagen preprocesada
 
 // Inferencia
-float[][][] output = new float[1][64][75];  // (batch, time, classes)
+float[][][] output = new float[1][256][75];  // (batch, time, classes)
 tflite.run(input, output);
 
 // Decodificar

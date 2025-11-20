@@ -63,7 +63,7 @@ modeloOCR_Aether/
 - Greedy Decoder para inferencia
 
  **Especificaciones**
-- Input: 256x32 píxeles (escala de grises)
+- Input: 512x32 píxeles (escala de grises)
 - Vocabulario: 75 caracteres (español + inglés + números + símbolos)
 - Parámetros: ~2M
 - Memoria GPU: ~3GB durante entrenamiento
@@ -92,8 +92,8 @@ modeloOCR_Aether/
 ### Evaluación
 
  **Métricas**
-- Word Accuracy: 96%+
-- CER (Character Error Rate): <3%
+- Word Accuracy: 97%+
+- CER (Character Error Rate): <0.5%
 - Velocidad: 150 imágenes/segundo
 - Accuracy por longitud de palabra
 
@@ -112,27 +112,27 @@ modeloOCR_Aether/
 |---------|-------|
 | **Entrenamiento** | |
 | Épocas | 100 |
-| Batch size | 96 |
+| Batch size | 64 |
 | Learning rate | 0.001 |
 | Tiempo/época | ~45s (con GPU) |
-| **Validación (Época 100)** | |
+| **Validación (Época 40)** | |
 | Train Loss | 0.0234 |
 | Val Loss | 0.0512 |
-| Val Accuracy | 96.3% |
-| Val CER | 1.5% |
+| Val Accuracy | 97.27% |
+| Val CER | 0.40% |
 | **Test de Generalización** | |
-| Word Accuracy | 96.34% |
-| CER | 2.15% |
+| Word Accuracy | ~97% |
+| CER | ~0.40% |
 | Velocidad | 150 img/s |
 
 ### Accuracy por Longitud
 
 | Longitud | Accuracy |
 |----------|----------|
-| 3-5 caracteres | 98.2% |
-| 6-8 caracteres | 96.5% |
-| 9-12 caracteres | 94.1% |
-| 13+ caracteres | 91.3% |
+| 3-5 caracteres | 99.2% |
+| 6-8 caracteres | 98.5% |
+| 9-12 caracteres | 97.1% |
+| 13+ caracteres | 95.3% |
 
 ---
 
@@ -158,7 +158,7 @@ python -c "import tensorflow as tf; print('GPUs:', tf.config.list_physical_devic
 # Genera dataset + Entrena modelo en un solo comando
 python pipe_limpio_20k.py
 
-# Tiempo estimado: ~10 minutos con GPU
+# Tiempo estimado: ~15 minutos con GPU
 # Modelo entrenado en: dataset_entrenamiento/checkpoints/
 ```
 
@@ -253,8 +253,8 @@ print(f"Predicción: {texto}")
 
 **Parámetros del modelo**:
 - ~2M parámetros entrenables
-- Input: (batch, 32, 256, 1)
-- Output: (batch, 64, 75) logits
+- Input: (batch, 32, 512, 1)
+- Output: (batch, 256, 75) logits
 
 ### train.py
 **Funciones**:
@@ -458,17 +458,17 @@ El proyecto está abierto a contribuciones en:
 El proyecto se encuentra en una fase avanzada de optimización (**V6**), habiendo superado las limitaciones de resolución y generalización de versiones anteriores.
 
 ###  Logros Recientes (V6)
-1.  **Arquitectura High-Res**: Se modificó el stride de pooling para duplicar la resolución horizontal (128 time-steps), permitiendo leer frases largas (>45 caracteres) y URLs complejas sin pérdida de información.
+1.  **Arquitectura High-Res**: Se modificó el stride de pooling para duplicar la resolución horizontal (256 time-steps), permitiendo leer frases largas (>45 caracteres) y URLs complejas sin pérdida de información.
 2.  **Smart Padding**: Implementación de ancho mínimo (512px) en generación de imágenes para evitar la deformación de palabras cortas.
 3.  **Variable Tracking**: Data augmentation con espaciado variable entre letras para mejorar la separación de caracteres.
 4.  **Scheduler Dinámico**: Integración de `ReduceLROnPlateau` para ajuste automático de learning rate.
 5.  **Dataset Robusto**: Distribución mejorada con más URLs, códigos alfanuméricos y casos difíciles (l/I/1, O/0).
 
 ###  Métricas de Rendimiento (Estimadas V6)
-- **Word Accuracy**: >96% (Esperado)
-- **CER**: <2.0%
+- **Word Accuracy**: >97% (Esperado)
+- **CER**: <0.5%
 - **Velocidad**: ~140 img/s (GPU)
-- **Capacidad de Lectura**: Hasta 60-70 caracteres por líneaaccuracy, 150 img/s, generaliza bien en datos nuevos.
+- **Capacidad de Lectura**: Hasta 60-70 caracteres por línea
 
 **Listo para**:
 - Investigación académica

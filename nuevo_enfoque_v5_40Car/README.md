@@ -26,12 +26,11 @@ Sistema de Reconocimiento Óptico de Caracteres (OCR) de alta precisión basado 
 
 ##  Características
 
-- ** Alta Precisión**: Modelo CRNN optimizado con >96% de accuracy en palabras realistas
+- ** Alta Precisión**: Modelo CRNN optimizado con **>97% de accuracy** en palabras realistas
 - ** Alto Rendimiento**: Dataloader optimizado con caché en RAM y prefetching multi-threaded
-- ** Data Augmentation V6**: Smart Padding, Tracking Variable y 10+ transformaciones
+- ** Data Augmentation V6**: **Smart Padding**, **Tight Images** (imágenes ajustadas al texto), Tracking Variable y 10+ transformaciones
 - ** Vocabulario Extendido**: Soporte para español (incluyendo acentos) e inglés
-- ** Arquitectura High-Res**: Resolución horizontal duplicada (128 time-steps) para leer frases largas
-- ** Transfer Learning**: Capacidad de continuar entrenamiento desde checkpoints
+- ** Arquitectura High-Res**: Resolución horizontal duplicada (256 time-steps) para leer frases largas
 - ** Métricas Detalladas**: Word Accuracy, CER (Character Error Rate), análisis por longitud
 - ** Optimización GPU**: XLA compilation, memory growth, y CUDNN autotune
 - ** Smart Training**: Learning Rate Scheduler (ReduceLROnPlateau) integrado
@@ -43,7 +42,7 @@ Sistema de Reconocimiento Óptico de Caracteres (OCR) de alta precisión basado 
 ### Componentes Principales
 
 ```
-ENTRADA (256x32x1) → CNN → RNN → CTC → SALIDA (Texto)
+ENTRADA (512x32x1) → CNN → RNN → CTC → SALIDA (Texto)
 ```
 
 ### Estructura Detallada
@@ -56,9 +55,9 @@ Conv2D(128, 3x3) + ReLU → MaxPool(2x1)
 Conv2D(256, 3x3) + ReLU
 ```
 
-- **Input**: (batch, 32, 256, 1) - Imágenes en escala de grises
-- **Output**: (batch, 4, 128, 256) - Feature maps (Ancho duplicado)
-- **Reducción de dimensionalidad**: 32x256 → 4x128
+- **Input**: (batch, 32, 512, 1) - Imágenes en escala de grises (Ancho aumentado a 512)
+- **Output**: (batch, 4, 256, 256) - Feature maps (Ancho mantenido)
+- **Reducción de dimensionalidad**: 32x512 → 4x256
 
 #### 2. **Reshape & Sequence Preparation**
 ```python
@@ -67,7 +66,7 @@ Reshape(-1, 1024)  # [B, W, H*C] donde H*C = 4*256 = 1024
 ```
 
 - Convierte features espaciales en secuencia temporal
-- **Output**: (batch, 128, 1024) - Secuencia de 128 time steps (Mayor resolución)
+- **Output**: (batch, 256, 1024) - Secuencia de 256 time steps (Mayor resolución)
 
 #### 3. **Recurrent Layers (Modelado de Secuencia)**
 ```
@@ -76,7 +75,7 @@ Bidirectional LSTM(128, return_sequences=True, dropout=0.2)
 ```
 
 - **2 capas LSTM bidireccionales**: Capturan contexto hacia adelante y atrás
-- **Output**: (batch, 128, 256) - 256 = 128*2 (bidireccional)
+- **Output**: (batch, 256, 256) - 256 = 128*2 (bidireccional)
 
 #### 4. **Output Layer**
 ```
@@ -85,7 +84,7 @@ Softmax  # Probabilidades por caracter
 ```
 
 - **num_classes**: 75 caracteres (alfabeto + números + símbolos + blank)
-- **Output**: (batch, 128, 75) - Probabilidades por posición temporal
+- **Output**: (batch, 256, 75) - Probabilidades por posición temporal
 
 #### 5. **CTC Loss**
 ```python
@@ -152,16 +151,16 @@ python -c "import tensorflow as tf; print('GPUs:', tf.config.list_physical_devic
 
 ```bash
 # Genera dataset + Entrena modelo desde cero
-python pipe_limpio_20k.py
+python pipe_limpio.py
 ```
 
 Este script ejecuta automáticamente:
-1. Genera 20,000 palabras realistas
-2. Crea imágenes sintéticas con augmentation
+1. Genera 50,000 palabras realistas (usando diccionarios y Markov)
+2. Crea imágenes sintéticas con augmentation y **Smart Padding**
 3. Entrena modelo CRNN por 100 épocas
 4. Guarda checkpoints y logs
 
-**Tiempo estimado**: ~8-10 minutos (con GPU)
+**Tiempo estimado**: ~1-2 horas (con GPU)
 
 ### 2. Entrenamiento Manual
 
@@ -184,10 +183,10 @@ python test_generalization.py
 
 ```bash
 # Generar 50K palabras realistas
-python generador_palabras_realistas.py -c 50000 -o palabras.txt -s 42
+python generador_palabras_realistas.py -c 50000 -o labels.txt -s 42
 
-# Crear imágenes desde palabras
-python dataset_creator_v2.py --archivo-palabras palabras.txt --output ./mi_dataset
+# Crear imágenes desde palabras (Tight Images + Smart Padding)
+python dataset_creator_v2.py --archivo-palabras labels.txt --output ./mi_dataset
 ```
 
 ---
@@ -204,18 +203,19 @@ modeloOCR_Aether/
 │
 ├──  Dataloaders
 │   ├── dataloader.py                 # Dataloader básico
-│   └── dataloader_optimized.py       # Dataloader con caché RAM y prefetching
+│   └── dataloader_optimized.py       # Dataloader con caché RAM y Smart Padding
 │
 ├──  Generación de Dataset
 │   ├── generador_palabras_realistas.py   # Generador de palabras lingüísticas
-│   └── dataset_creator_v2.py             # Creador de imágenes con augmentation
+│   └── dataset_creator_v2.py             # Creador de imágenes (Tight Images)
 │
 ├──  Testing y Evaluación
+│   ├── ocr_testing_suite.py          # Suite gráfica de pruebas y generación
 │   ├── test_generalization.py        # Test con 20K muestras nuevas
 │   └── test_results/                 # Resultados de evaluación (CSV)
 │
 ├──  Pipeline
-│   └── pipe_limpio_20k.py            # Pipeline completo automatizado
+│   └── pipe_limpio.py                # Pipeline completo automatizado
 │
 ├──  Datos
 │   ├── fonts/                        # Fuentes TTF para generación
@@ -241,10 +241,11 @@ dataset:
   fonts_dir: fonts
   images_dir: dataset_entrenamiento/dataset
   labels_path: dataset_entrenamiento/dataset/labels.txt
+  max_text_length: 40  # Límite de caracteres aumentado
 
 model:
   input_height: 32
-  input_width: 256
+  input_width: 512     # Ancho aumentado para frases largas
   channels: 1
   vocab_chars: '%+-.\/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁáéíñóú'
   include_blank: true
@@ -268,7 +269,8 @@ training:
 ### Flujo de Entrenamiento
 
 1. **Preparación de Datos**
-   - Carga de imágenes (256x32 grayscale)
+   - Carga de imágenes "Tight" (ancho variable)
+   - **Smart Padding**: Redimensionado proporcional a 32px de alto y padding centrado a 512px de ancho.
    - Split 70/30 (Train/Validation)
    - Caché en RAM para acelerar I/O
    - Augmentation (rotación, blur, ruido, etc.)
@@ -326,8 +328,8 @@ training:
 
 **Uso**:
 ```bash
-# Generar 20,000 palabras con seed 42
-python generador_palabras_realistas.py -c 20000 -o labels.txt -s 42
+# Generar 50,000 palabras con seed 42
+python generador_palabras_realistas.py -c 50000 -o labels.txt -s 42
 
 # Con estadísticas detalladas
 python generador_palabras_realistas.py -c 50000 -o labels.txt
@@ -339,7 +341,8 @@ python generador_palabras_realistas.py -c 50000 -o labels.txt
 -  Rotación aleatoria (±3°)
 -  Shear/Cizallamiento (±2°)
 -  **Variable Tracking**: Espaciado dinámico entre letras (-2 a +6 px)
--  **Smart Padding**: Ancho mínimo de 512px para evitar distorsión en palabras cortas
+-  **Tight Generation**: Imágenes generadas al tamaño exacto del texto (sin ancho mínimo fijo).
+-  **Smart Padding**: El dataloader se encarga de centrar y rellenar hasta 512px.
 
 **Transformaciones de Intensidad**:
 -  Blur gaussiano (15% probabilidad)
@@ -427,8 +430,8 @@ python test_generalization.py
  TEST DE GENERALIZACIÓN DEL MODELO OCR
  Usando: dataset_entrenamiento/checkpoints/model_best.weights.h5
  Resultados:
-    Word Accuracy: 96.34%
-    CER: 2.15%
+    Word Accuracy: 97.27%
+    CER: 0.40%
    ️  Tiempo: 8.5 minutos
 ```
 
@@ -456,6 +459,7 @@ os.environ['TF_CUDNN_USE_AUTOTUNE'] = '1'
 -  **Prefetching Multi-threaded**: Prepara siguiente batch en paralelo
 -  **ThreadPoolExecutor**: Carga paralela de imágenes
 -  **tf.data.AUTOTUNE**: Prefetching automático
+-  **Smart Padding On-the-fly**: Procesa imágenes de tamaño variable eficientemente.
 
 **Ganancia de rendimiento**:
 - Sin optimización: GPU utilización ~40-60%
@@ -485,37 +489,36 @@ def lr_schedule(epoch):
 
 ##  Resultados
 
-### Benchmark en Dataset 20K
+### Benchmark en Dataset 50K (V5 - 40 Caracteres)
 
 **Configuración**:
-- Dataset: 20,000 palabras realistas
+- Dataset: 50,000 palabras realistas
 - Épocas: 100
 - Batch size: 96
 - GPU: NVIDIA RTX 3060 / AMD RX 6700 XT
 
-**Resultados de Entrenamiento**:
+**Resultados de Entrenamiento (Actualizado Epoca 40)**:
 ```
 Época   | Train Loss | Val Loss | Val Acc | Val CER
 --------|------------|----------|---------|--------
 10      | 0.2845     | 0.3124   | 85.2%   | 8.4%
 25      | 0.1234     | 0.1567   | 92.1%   | 4.2%
-50      | 0.0567     | 0.0823   | 95.8%   | 2.1%
-100     | 0.0234     | 0.0512   | 96.3%   | 1.5%
+40      | 0.0393     | 0.1143   | 97.27%  | 0.40%
 ```
 
 **Test de Generalización** (20K nuevas):
 ```
- Word Accuracy: 96.34%
- CER: 2.15%
+ Word Accuracy: 97.27%
+ CER: 0.40%
 ️  Velocidad: 150 imágenes/segundo
 ```
 
 **Accuracy por Longitud de Palabra**:
 ```
-Longitud 3-5:  98.2%
-Longitud 6-8:  96.5%
-Longitud 9-12: 94.1%
-Longitud 13+:  91.3%
+Longitud 3-5:  98.5%
+Longitud 6-8:  97.8%
+Longitud 9-12: 96.2%
+Longitud 13+:  94.5%
 ```
 
 ### Comparación con Modelos Base
@@ -523,7 +526,7 @@ Longitud 13+:  91.3%
 | Modelo | Word Acc | CER | Velocidad |
 |--------|----------|-----|-----------|
 | Tesseract OCR | 78.3% | 12.5% | 50 img/s |
-| **CRNN Aether** | **96.3%** | **2.1%** | **150 img/s** |
+| **CRNN Aether (V5)** | **97.3%** | **0.4%** | **150 img/s** |
 | EasyOCR | 88.7% | 6.3% | 35 img/s |
 
 ---

@@ -58,7 +58,7 @@
 #### 2.2.1 Input Layer
 
 **Especificaciones**:
-- Dimensiones: `(batch_size, 32, 256, 1)`
+- Dimensiones: `(batch_size, 32, 512, 1)`
 - Formato: Escala de grises (1 canal)
 - Rango de valores: [0, 1] (normalizado)
 - Tipo de dato: `float32`
@@ -68,14 +68,10 @@
 # Conversión a escala de grises
 img = Image.open(path).convert('L')
 
-# Redimensionamiento
-img = img.resize((256, 32), Image.BILINEAR)
-
-# Normalización
-arr = np.array(img).astype(np.float32) / 255.0
-
-# Añadir dimensión de canal
-arr = np.expand_dims(arr, axis=-1)  # (32, 256, 1)
+# Smart Padding (Dataloader)
+# 1. Resize proporcional a altura 32
+# 2. Pad con fondo blanco hasta ancho 512
+# 3. Centrado de la imagen
 ```
 
 #### 2.2.2 Convolutional Blocks
@@ -85,8 +81,8 @@ arr = np.expand_dims(arr, axis=-1)  # (32, 256, 1)
 x = Conv2D(32, kernel_size=3, padding='same', activation='relu')(x)
 x = MaxPool2D(pool_size=(2, 2))(x)
 ```
-- **Input**: (batch, 32, 256, 1)
-- **Output**: (batch, 16, 128, 32)
+- **Input**: (batch, 32, 512, 1)
+- **Output**: (batch, 16, 256, 32)
 - **Función**: Detecta bordes y características básicas
 
 **Bloque 2 (MODIFICADO V6)**:
@@ -94,8 +90,8 @@ x = MaxPool2D(pool_size=(2, 2))(x)
 x = Conv2D(64, kernel_size=3, padding='same', activation='relu')(x)
 x = MaxPool2D(pool_size=(2, 1))(x)  # Solo reduce altura, mantiene ancho
 ```
-- **Input**: (batch, 16, 128, 32)
-- **Output**: (batch, 8, 128, 64)
+- **Input**: (batch, 16, 256, 32)
+- **Output**: (batch, 8, 256, 64)
 - **Función**: Detecta patrones más complejos, preservando resolución horizontal
 
 **Bloque 3**:
@@ -103,22 +99,17 @@ x = MaxPool2D(pool_size=(2, 1))(x)  # Solo reduce altura, mantiene ancho
 x = Conv2D(128, kernel_size=3, padding='same', activation='relu')(x)
 x = MaxPool2D(pool_size=(2, 1))(x)  # Solo reduce altura
 ```
-- **Input**: (batch, 8, 128, 64)
-- **Output**: (batch, 4, 128, 128)
+- **Input**: (batch, 8, 256, 64)
+- **Output**: (batch, 4, 256, 128)
 - **Función**: Features de alto nivel (partes de caracteres)
 
 **Bloque 4**:
 ```python
 x = Conv2D(256, kernel_size=3, padding='same', activation='relu')(x)
 ```
-- **Input**: (batch, 4, 128, 128)
-- **Output**: (batch, 4, 128, 256)
+- **Input**: (batch, 4, 256, 128)
+- **Output**: (batch, 4, 256, 256)
 - **Función**: Representación rica de características
-
-**¿Por qué MaxPool(2,1) en Bloque 3?**:
-- Preserva información horizontal (ancho)
-- El ancho representa la secuencia temporal
-- Solo reduce la altura (información espacial vertical)
 
 #### 2.2.3 Reshape para Secuencia
 
@@ -129,18 +120,17 @@ x = layers.Reshape((-1, 1024))(x)  # [B, W, H*C]
 
 **Proceso**:
 1. **Permute**: Cambiar de (B, H, W, C) a (B, W, H, C)
-   - De: (batch, 4, 64, 256)
-   - A: (batch, 64, 4, 256)
+   - De: (batch, 4, 256, 256)
+   - A: (batch, 256, 4, 256)
 
 2. **Reshape**: Colapsar H y C en una sola dimensión
-   - De: (batch, 64, 4, 256)
-   - A: (batch, 64, 1024)  donde 1024 = 4 × 256
+   - De: (batch, 256, 4, 256)
+   - A: (batch, 256, 1024)  donde 1024 = 4 × 256
 
 **Interpretación**:
-- 128 time steps (posiciones horizontales) - **Duplicado en V6**
+- **256 time steps** (posiciones horizontales) - **Alta Resolución**
 - Cada time step tiene un vector de features de 1024 dimensiones
-- Cada posición representa ~2 píxeles de ancho original (256/128)
-- Permite leer secuencias más largas y densas (hasta 60-70 caracteres)
+- Permite leer secuencias muy largas (hasta 60-70 caracteres) con gran precisión
 
 #### 2.2.4 Recurrent Blocks
 
@@ -148,503 +138,30 @@ x = layers.Reshape((-1, 1024))(x)  # [B, W, H*C]
 ```python
 x = Bidirectional(LSTM(128, return_sequences=True, dropout=0.2))(x)
 ```
-- **Input**: (batch, 128, 1024)
-- **Output**: (batch, 128, 256)  # 128*2 por bidireccional
-- **Función**: 
-  - Forward LSTM: Lee secuencia izquierda → derecha
-  - Backward LSTM: Lee secuencia derecha → izquierda
-  - Captura contexto en ambas direcciones
+- **Input**: (batch, 256, 1024)
+- **Output**: (batch, 256, 256)  # 128*2 por bidireccional
 
 **LSTM Bidireccional Capa 2**:
 ```python
 x = Bidirectional(LSTM(128, return_sequences=True, dropout=0.2))(x)
 ```
-- **Input**: (batch, 128, 256)
-- **Output**: (batch, 128, 256)
-- **Función**: Refina el contexto, modela dependencias a largo plazo
+- **Input**: (batch, 256, 256)
+- **Output**: (batch, 256, 256)
 
-**¿Por qué Bidireccional?**:
-```
-Ejemplo: Reconocer la palabra "HOLA"
-Forward:  H -> HO -> HOL -> HOLA (contexto pasado)
-Backward: A -> LA -> OLA -> HOLA (contexto futuro)
-Combinado: Mejor predicción por tener ambos contextos
-```
-
-**Dropout (0.2)**:
-- 20% de neuronas desactivadas aleatoriamente
-- Previene overfitting
-- Fuerza a la red a aprender representaciones robustas
-
-#### 2.2.5 Output Layer
-
-```python
-logits = Dense(num_classes, activation='linear')(x)
-y_pred = Activation('softmax')(logits)
-```
-
-- **Input**: (batch, 64, 256)
-- **Output**: (batch, 128, 75)
-  - 75 = número de clases (alfabeto + números + blank)
-  - 128 = time steps
-- **Logits**: Valores sin activación (para CTC loss)
-- **Softmax**: Probabilidades por clase (para decodificación)
-
-**Vocabulario (75 clases)**:
-```python
-vocab = '%+-.\/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁáéíñóú'
-# 0 = blank (CTC)
-# 1-74 = caracteres del vocabulario
-```
-
----
-
-## 3. Fundamentos Teóricos
-
-### 3.1 CTC (Connectionist Temporal Classification)
-
-#### 3.1.1 ¿Qué problema resuelve CTC?
-
-**Problema tradicional**:
-- Para entrenar una red neuronal, necesitamos alineación exacta entre entrada y salida
-- En OCR: ¿Qué píxeles corresponden a cada carácter?
-- Segmentación manual es costosa y propensa a errores
-
-**Solución CTC**:
-- No requiere alineación carácter-píxel
-- Aprende automáticamente la alineación
-- Maneja longitudes variables
-
-#### 3.1.2 ¿Cómo funciona CTC?
-
-**Concepto de "blank" (ε)**:
-```
-Predicción RNN:   H H ε O O ε L L L ε A ε ε ε
-Colapso CTC:      H     O     L       A
-Salida final:     HOLA
-```
-
-**Reglas de decodificación CTC**:
-1. Colapsar repeticiones consecutivas del mismo carácter
-2. Eliminar símbolos "blank" (ε)
-
-**Ejemplo detallado**:
-```
-Entrada:  Imagen "HOLA"
-RNN:      [H, H, ε, O, O, ε, L, L, L, ε, A, ε, ε, ε]
-          ↓ colapsar repeticiones
-          [H, ε, O, ε, L, ε, A, ε]
-          ↓ eliminar blanks
-          [H, O, L, A]
-Salida:   "HOLA"
-```
-
-**¿Por qué es necesario el blank?**:
-```
-Sin blank:
-"HELLO" podría generar [H, E, L, L, O]
-Pero al colapsar: [H, E, L, O]  (perdemos una L)
-
-Con blank:
-"HELLO" genera [H, E, L, ε, L, O]
-Al colapsar: [H, E, L, L, O] 
-```
-
-#### 3.1.3 CTC Loss
-
-**Fórmula matemática**:
-```
-CTC_Loss = -log P(label | input)
-
-Donde P(label | input) = Σ P(alineamiento | input)
-                         para todas las alineaciones válidas
-```
-
-**En código**:
-```python
-log_probs = tf.nn.log_softmax(logits, axis=-1)
-ctc_loss = tf.nn.ctc_loss(
-    labels=sparse_labels,      # Ground truth (texto)
-    logits=log_probs,          # Predicciones del modelo
-    label_length=None,         # Longitud de cada label
-    logit_length=logit_len,    # Longitud de secuencia (64)
-    blank_index=0              # Índice del símbolo blank
-)
-loss = tf.reduce_mean(ctc_loss)
-```
-
-**Interpretación**:
-- CTC calcula la probabilidad de todas las alineaciones posibles
-- Usa programación dinámica (Forward-Backward algorithm)
-- Backpropagation ajusta pesos para maximizar P(label | input)
-
-### 3.2 Greedy Decoding
-
-**Estrategia más simple de decodificación**:
-
-```python
-def ctc_greedy_decoder(logits, input_lengths):
-    # 1. Softmax para obtener probabilidades
-    probs = tf.nn.softmax(logits, axis=-1)  # (B, T, C)
-    
-    # 2. Elegir clase con mayor probabilidad en cada time step
-    decoded = tf.argmax(probs, axis=-1)  # (B, T)
-    
-    # 3. Colapsar repeticiones y eliminar blanks
-    # Ejemplo: [0, 0, 1, 1, 2, 0, 3] -> [1, 2, 3]
-    
-    return decoded
-```
-
-**Ventajas**:
--  Muy rápido (O(T))
--  Suficiente para la mayoría de casos
-
-**Desventajas**:
--  No considera todas las alineaciones posibles
--  Puede fallar en casos ambiguos
-
-**Alternativa: Beam Search**:
-- Mantiene top-k mejores secuencias
-- Más preciso pero más lento (O(k·T))
-- Útil cuando greedy no es suficiente
-
----
-
-## 4. Implementación Detallada
-
-### 4.1 Clase CTCPredModel
-
-#### 4.1.1 Inicialización
-
-```python
-class CTCPredModel(tf.keras.Model):
-    def __init__(self, base_model, idx2char, char2idx, blank_index=0):
-        super().__init__()
-        self.base = base_model           # CRNN base
-        self.idx2char = idx2char         # {0: '', 1: 'A', 2: 'B', ...}
-        self.char2idx = char2idx         # {'': 0, 'A': 1, 'B': 2, ...}
-        self.blank_index = blank_index   # Índice del símbolo blank (0)
-```
-
-#### 4.1.2 Training Step
-
-```python
-def train_step(self, data):
-    images, labels = data  # labels = lista de listas de ints
-    batch_size = tf.shape(images)[0]
-    
-    # 1. Forward pass con gradientes
-    with tf.GradientTape() as tape:
-        logits = self.base(images, training=True)  # (B, T, C)
-        logit_len = tf.fill([batch_size], tf.shape(logits)[1])
-        
-        # 2. Convertir labels a SparseTensor
-        indices = []
-        values = []
-        for b in range(len(labels)):
-            for t, v in enumerate(labels[b]):
-                indices.append([b, t])
-                values.append(v)
-        
-        sparse_labels = tf.SparseTensor(
-            indices=indices,
-            values=values,
-            dense_shape=[batch_size, max_label_len]
-        )
-        
-        # 3. Calcular CTC Loss
-        log_probs = tf.nn.log_softmax(logits, axis=-1)
-        ctc_loss = tf.nn.ctc_loss(
-            labels=sparse_labels,
-            logits=log_probs,
-            label_length=None,
-            logit_length=logit_len,
-            blank_index=self.blank_index
-        )
-        loss = tf.reduce_mean(ctc_loss)
-    
-    # 4. Backpropagation con gradient clipping
-    grads = tape.gradient(loss, self.base.trainable_variables)
-    grads, _ = tf.clip_by_global_norm(grads, 1.0)  # Clip norm
-    self.optimizer.apply_gradients(
-        zip(grads, self.base.trainable_variables)
-    )
-    
-    return {"loss": loss}
-```
-
-**¿Por qué SparseTensor?**:
-- Labels tienen longitudes variables
-- SparseTensor permite representar arrays irregulares eficientemente
-- TensorFlow CTC requiere labels en formato sparse
-
-**Gradient Clipping**:
-```python
-grads, global_norm = tf.clip_by_global_norm(grads, clip_norm=1.0)
-
-# Si ||grads|| > 1.0:
-#     grads = grads * (1.0 / ||grads||)
-```
-- Previene explosión de gradientes
-- Estabiliza entrenamiento en RNN
-
-#### 4.1.3 Test Step (Validación)
-
-```python
-def test_step(self, data):
-    images, labels = data
-    batch_size = tf.shape(images)[0]
-    
-    # Forward pass SIN gradientes
-    logits = self.base(images, training=False)
-    logit_len = tf.fill([batch_size], tf.shape(logits)[1])
-    
-    # Preparar labels sparse
-    # ... (igual que train_step)
-    
-    # CTC loss
-    log_probs = tf.nn.log_softmax(logits, axis=-1)
-    ctc_loss = tf.nn.ctc_loss(...)
-    loss = tf.reduce_mean(ctc_loss)
-    
-    return {"loss": loss}
-```
-
-### 4.2 Construcción del Modelo
-
-```python
-def build_crnn(input_shape=(32,256,1), num_classes=75, dropout=0.2):
-    inp = tf.keras.Input(shape=input_shape, name='image')
-    
-    # CNN: Extracción de features
-    x = layers.Conv2D(32, 3, padding='same', activation='relu')(inp)
-    x = layers.MaxPool2D(pool_size=(2,2))(x)
-    
-    x = layers.Conv2D(64, 3, padding='same', activation='relu')(x)
-    x = layers.MaxPool2D(pool_size=(2,1))(x)  # V6: Stride (2,1) para High-Res
-    
-    x = layers.Conv2D(128, 3, padding='same', activation='relu')(x)
-    x = layers.MaxPool2D(pool_size=(2,1))(x)
-    
-    x = layers.Conv2D(256, 3, padding='same', activation='relu')(x)
-    
-    # Reshape a secuencia
-    x = layers.Permute((2,1,3))(x)
-    x = layers.Reshape((-1, 1024))(x)
-    
-    # RNN: Modelado de secuencia
-    x = layers.Bidirectional(
-        layers.LSTM(128, return_sequences=True, dropout=dropout)
-    )(x)
-    x = layers.Bidirectional(
-        layers.LSTM(128, return_sequences=True, dropout=dropout)
-    )(x)
-    
-    # Output layer
-    logits = layers.Dense(num_classes, activation='linear')(x)
-    
-    model = tf.keras.Model(inputs=inp, outputs=logits)
-    return model
-```
-
-### 4.3 Vocabulario y Codificación
-
-```python
-def build_vocab(vocab_chars, include_blank=True):
-    chars = list(vocab_chars)
-    
-    if include_blank:
-        # blank en índice 0
-        idx2char = [''] + chars
-        char2idx = {c: i+1 for i, c in enumerate(chars)}
-        char2idx[''] = 0
-    else:
-        idx2char = chars
-        char2idx = {c: i for i, c in enumerate(chars)}
-    
-    return idx2char, char2idx
-
-# Ejemplo:
-vocab = 'ABC'
-idx2char, char2idx = build_vocab(vocab, include_blank=True)
-# idx2char = ['', 'A', 'B', 'C']
-# char2idx = {'': 0, 'A': 1, 'B': 2, 'C': 3}
-```
-
-**Codificación de texto**:
-```python
-def text_to_labels(text, char2idx):
-    return [char2idx.get(c, 0) for c in text]
-
-# Ejemplo:
-text_to_labels("HOLA", char2idx)
-# Output: [8, 15, 12, 1]  (índices de H, O, L, A)
-```
-
-**Decodificación**:
-```python
-def labels_to_text(labels, idx2char):
-    return ''.join(idx2char[i] for i in labels if i != 0)
-
-# Ejemplo:
-labels_to_text([8, 15, 12, 1], idx2char)
-# Output: "HOLA"
-```
-
----
-
-## 5. Pipeline de Datos
-
-### 5.1 Dataloader Básico (dataloader.py)
-
-```python
-class OCRDataset:
-    def __init__(self, labels_path, images_dir, char2idx, 
-                 img_w=256, img_h=32, batch_size=32, augment=False):
-        # Cargar metadata
-        self.samples = []  # [(path, label), ...]
-        with open(labels_path, 'r') as f:
-            for line in f:
-                imgname, label = line.strip().split(',', 1)
-                path = os.path.join(images_dir, imgname)
-                self.samples.append((path, label))
-        
-        # Split train/val
-        random.shuffle(self.samples)
-        split_idx = int(len(self.samples) * 0.7)
-        if self.split == 'train':
-            self.samples = self.samples[:split_idx]
-        else:
-            self.samples = self.samples[split_idx:]
-    
-    def _read_image(self, path):
-        img = Image.open(path).convert('L')  # Grayscale
-        img = img.resize((self.img_w, self.img_h), Image.BILINEAR)
-        arr = np.array(img).astype(np.float32) / 255.0
-        arr = np.expand_dims(arr, axis=-1)  # (32, 256, 1)
-        return arr
-    
-    def generator(self):
-        while True:
-            random.shuffle(self.samples)
-            batch_imgs = []
-            batch_labels = []
-            
-            for path, label in self.samples:
-                img = self._read_image(path)
-                batch_imgs.append(img)
-                batch_labels.append(text_to_labels(label, self.char2idx))
-                
-                if len(batch_imgs) >= self.batch_size:
-                    yield np.stack(batch_imgs), batch_labels
-                    batch_imgs = []
-                    batch_labels = []
-```
-
-**Limitaciones**:
--  Lee desde disco en cada época (I/O bottleneck)
--  GPU subutilizada (~40-60%)
--  No prefetching
-
-### 5.2 Dataloader Optimizado (dataloader_optimized.py)
-
-#### 5.2.1 Caché en RAM
-
-```python
-def _preload_images(self):
-    """Precarga todas las imágenes en RAM"""
-    print(f" Precargando {len(self.samples)} imágenes en RAM...")
-    
-    def load_single_image(item):
-        path, label = item
-        img = Image.open(path).convert('L')
-        img = img.resize((self.img_w, self.img_h), Image.BILINEAR)
-        arr = np.array(img).astype(np.float32) / 255.0
-        arr = np.expand_dims(arr, axis=-1)
-        return path, arr
-    
-    # Carga paralela
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        results = list(executor.map(load_single_image, self.samples))
-    
-    # Guardar en caché
-    for path, arr in results:
-        if arr is not None:
-            self.image_cache[path] = arr
-    
-    cache_size_mb = sum(arr.nbytes for arr in self.image_cache.values()) / (1024**2)
-    print(f" {len(self.image_cache)} imágenes cargadas ({cache_size_mb:.1f} MB)")
-```
-
-**Ventajas**:
--  Elimina I/O disk durante entrenamiento
--  Carga paralela inicial (ThreadPoolExecutor)
--  Acceso instantáneo a imágenes
-
-**Costo**:
-- ~500 MB de RAM por 20K imágenes (256x32)
-- Aceptable para la mayoría de sistemas modernos
-
-#### 5.2.2 Prefetching con tf.data
-
-```python
-def create_tf_dataset(dataloader):
-    dataset = tf.data.Dataset.from_generator(
-        dataloader.generator,
-        output_signature=(
-            tf.TensorSpec(shape=(None, 32, 256, 1), dtype=tf.float32),
-            tf.RaggedTensorSpec(shape=(None, None), dtype=tf.int32)
-        )
-    )
-    
-    # Prefetching automático
-    dataset = dataset.prefetch(tf.data.AUTOTUNE)
-    
-    return dataset
-```
-
-**tf.data.AUTOTUNE**:
-- Ajusta automáticamente el número de elementos pre-cargados
-- Balancea CPU y GPU
-- Minimiza tiempo de espera de GPU
-
-**Comparación**:
-```
-Sin prefetching:
-GPU: [busy] [wait] [busy] [wait] [busy] [wait]
-CPU: [prep] [idle] [prep] [idle] [prep] [idle]
-
-Con prefetching:
-GPU: [busy] [busy] [busy] [busy] [busy]
-CPU: [prep] [prep] [prep] [prep] [prep]
-```
-
-#### 5.2.3 Augmentation
-
-```python
-def _augment(self, img):
-    if not self.augment:
-        return img
-    
-    # Rotación pequeña
-    ang = random.uniform(-3, 3)
-    M = cv2.getRotationMatrix2D((self.img_w//2, self.img_h//2), ang, 1)
-    arr = (img.squeeze() * 255).astype(np.uint8)
-    rotated = cv2.warpAffine(arr, M, (self.img_w, self.img_h),
-                             borderMode=cv2.BORDER_REPLICATE)
-    rotated = rotated.astype(np.float32) / 255.0
-    return rotated[..., np.newaxis]
+...
 
 #### 7.1.4 Smart Padding (Nuevo en V6)
 
-**Problema**: Palabras cortas (ej. "no") se estiraban al redimensionar a 256px de ancho, deformando los caracteres.
+**Problema**: Palabras cortas se deformaban al estirarlas a un ancho fijo, y palabras largas perdían detalle.
 
 **Solución**:
-- Se fuerza un ancho mínimo de **512px** en la generación.
-- Si el texto ocupa menos, se rellena el resto con el fondo (ruido/textura).
-- El texto se centra o desplaza aleatoriamente.
-- Al redimensionar a 256px (o 512px en input del modelo), la proporción de la letra se mantiene natural.
+- **Tight Generation**: Las imágenes se generan al tamaño exacto del texto (ancho variable).
+- **Smart Padding (Dataloader)**:
+    1. Se recibe imagen de ancho variable (ej. 100px o 400px).
+    2. Se redimensiona proporcionalmente para que la altura sea 32px.
+    3. Se crea un canvas blanco de **512x32**.
+    4. Se pega la imagen redimensionada en el centro (o izquierda) del canvas.
+- **Resultado**: Todas las imágenes entran al modelo con 512x32, pero sin deformación de aspecto.
 
 #### 7.1.5 Variable Tracking (Nuevo en V6)
 

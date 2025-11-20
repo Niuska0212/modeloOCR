@@ -85,6 +85,7 @@ DEFAULT_CONFIG = {
         'bg_texture': 0.10,            # 10% con textura de fondo
         'spacing_probability': 0.40,   # 40% de imágenes con espaciado modificado
         'spacing_range': (-2, 6),      # Rango de espaciado (tracking) en píxeles
+        'min_width': 512,              # Ancho mínimo para Smart Padding
     },
     'font_variations': {
         'enable_bold_simulation': True,  # Simular bold
@@ -484,6 +485,11 @@ def generar_imagen_texto(
         texto, font, padding, spacing
     )
     
+    # 🧠 SMART PADDING: Asegurar ancho mínimo (512px) para evitar distorsión en resize
+    min_width = aug_cfg.get('min_width', 512)
+    if width < min_width:
+        width = min_width
+    
     # 🎨 VARIACIÓN 2: Tipo de fondo
     bg_gradient = enable_aug and random.random() < aug_cfg.get('bg_gradient', 0)
     bg_texture = enable_aug and random.random() < aug_cfg.get('bg_texture', 0)
@@ -500,8 +506,15 @@ def generar_imagen_texto(
     
     draw = ImageDraw.Draw(img)
     
-    # Calcular posición centrada del texto
-    x = (width - text_width) / 2
+    # Calcular posición centrada del texto (con variación aleatoria si hay espacio)
+    if width > text_width + padding * 2:
+        # Si sobra espacio, permitir cierto desplazamiento aleatorio
+        max_offset = (width - text_width) - padding * 2
+        offset_x = random.randint(0, int(max_offset)) if max_offset > 0 else 0
+        x = padding + offset_x
+    else:
+        x = (width - text_width) / 2
+        
     y = (height - text_height) / 2
     
     # Dibujar texto con espaciado

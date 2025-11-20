@@ -89,30 +89,30 @@ x = MaxPool2D(pool_size=(2, 2))(x)
 - **Output**: (batch, 16, 128, 32)
 - **Función**: Detecta bordes y características básicas
 
-**Bloque 2**:
+**Bloque 2 (MODIFICADO V6)**:
 ```python
 x = Conv2D(64, kernel_size=3, padding='same', activation='relu')(x)
-x = MaxPool2D(pool_size=(2, 2))(x)
+x = MaxPool2D(pool_size=(2, 1))(x)  # Solo reduce altura, mantiene ancho
 ```
 - **Input**: (batch, 16, 128, 32)
-- **Output**: (batch, 8, 64, 64)
-- **Función**: Detecta patrones más complejos (curvas, formas)
+- **Output**: (batch, 8, 128, 64)
+- **Función**: Detecta patrones más complejos, preservando resolución horizontal
 
 **Bloque 3**:
 ```python
 x = Conv2D(128, kernel_size=3, padding='same', activation='relu')(x)
 x = MaxPool2D(pool_size=(2, 1))(x)  # Solo reduce altura
 ```
-- **Input**: (batch, 8, 64, 64)
-- **Output**: (batch, 4, 64, 128)
+- **Input**: (batch, 8, 128, 64)
+- **Output**: (batch, 4, 128, 128)
 - **Función**: Features de alto nivel (partes de caracteres)
 
 **Bloque 4**:
 ```python
 x = Conv2D(256, kernel_size=3, padding='same', activation='relu')(x)
 ```
-- **Input**: (batch, 4, 64, 128)
-- **Output**: (batch, 4, 64, 256)
+- **Input**: (batch, 4, 128, 128)
+- **Output**: (batch, 4, 128, 256)
 - **Función**: Representación rica de características
 
 **¿Por qué MaxPool(2,1) en Bloque 3?**:
@@ -137,9 +137,10 @@ x = layers.Reshape((-1, 1024))(x)  # [B, W, H*C]
    - A: (batch, 64, 1024)  donde 1024 = 4 × 256
 
 **Interpretación**:
-- 64 time steps (posiciones horizontales)
+- 128 time steps (posiciones horizontales) - **Duplicado en V6**
 - Cada time step tiene un vector de features de 1024 dimensiones
-- Cada posición representa ~4 píxeles de ancho (256/64)
+- Cada posición representa ~2 píxeles de ancho original (256/128)
+- Permite leer secuencias más largas y densas (hasta 60-70 caracteres)
 
 #### 2.2.4 Recurrent Blocks
 
@@ -147,8 +148,8 @@ x = layers.Reshape((-1, 1024))(x)  # [B, W, H*C]
 ```python
 x = Bidirectional(LSTM(128, return_sequences=True, dropout=0.2))(x)
 ```
-- **Input**: (batch, 64, 1024)
-- **Output**: (batch, 64, 256)  # 128*2 por bidireccional
+- **Input**: (batch, 128, 1024)
+- **Output**: (batch, 128, 256)  # 128*2 por bidireccional
 - **Función**: 
   - Forward LSTM: Lee secuencia izquierda → derecha
   - Backward LSTM: Lee secuencia derecha → izquierda
@@ -158,8 +159,8 @@ x = Bidirectional(LSTM(128, return_sequences=True, dropout=0.2))(x)
 ```python
 x = Bidirectional(LSTM(128, return_sequences=True, dropout=0.2))(x)
 ```
-- **Input**: (batch, 64, 256)
-- **Output**: (batch, 64, 256)
+- **Input**: (batch, 128, 256)
+- **Output**: (batch, 128, 256)
 - **Función**: Refina el contexto, modela dependencias a largo plazo
 
 **¿Por qué Bidireccional?**:
@@ -183,9 +184,9 @@ y_pred = Activation('softmax')(logits)
 ```
 
 - **Input**: (batch, 64, 256)
-- **Output**: (batch, 64, 75)
+- **Output**: (batch, 128, 75)
   - 75 = número de clases (alfabeto + números + blank)
-  - 64 = time steps
+  - 128 = time steps
 - **Logits**: Valores sin activación (para CTC loss)
 - **Softmax**: Probabilidades por clase (para decodificación)
 
@@ -421,7 +422,7 @@ def build_crnn(input_shape=(32,256,1), num_classes=75, dropout=0.2):
     x = layers.MaxPool2D(pool_size=(2,2))(x)
     
     x = layers.Conv2D(64, 3, padding='same', activation='relu')(x)
-    x = layers.MaxPool2D(pool_size=(2,2))(x)
+    x = layers.MaxPool2D(pool_size=(2,1))(x)  # V6: Stride (2,1) para High-Res
     
     x = layers.Conv2D(128, 3, padding='same', activation='relu')(x)
     x = layers.MaxPool2D(pool_size=(2,1))(x)
@@ -634,6 +635,25 @@ def _augment(self, img):
                              borderMode=cv2.BORDER_REPLICATE)
     rotated = rotated.astype(np.float32) / 255.0
     return rotated[..., np.newaxis]
+
+#### 7.1.4 Smart Padding (Nuevo en V6)
+
+**Problema**: Palabras cortas (ej. "no") se estiraban al redimensionar a 256px de ancho, deformando los caracteres.
+
+**Solución**:
+- Se fuerza un ancho mínimo de **512px** en la generación.
+- Si el texto ocupa menos, se rellena el resto con el fondo (ruido/textura).
+- El texto se centra o desplaza aleatoriamente.
+- Al redimensionar a 256px (o 512px en input del modelo), la proporción de la letra se mantiene natural.
+
+#### 7.1.5 Variable Tracking (Nuevo en V6)
+
+**Problema**: Caracteres pegados (kerning estrecho) dificultaban la segmentación CTC.
+
+**Solución**:
+- Se añade un espaciado aleatorio entre caracteres (`spacing`).
+- Rango: -2 a +6 píxeles.
+- Ayuda al modelo a distinguir caracteres individuales en fuentes densas.
 ```
 
 ---
@@ -650,6 +670,12 @@ training:
   learning_rate: 0.001        # LR inicial
   warmup_epochs: 3            # Épocas de warmup
   gradient_clip_norm: 1.0     # Norm máxima de gradientes
+  scheduler:                  # Configuración V6
+    enable: true
+    monitor: val_loss
+    factor: 0.5
+    patience: 2
+    min_lr: 0.00001
 ```
 
 ### 6.2 Learning Rate Warmup
@@ -673,7 +699,29 @@ def lr_schedule(epoch, initial_lr=0.001, warmup_epochs=3):
 - LR alto puede causar inestabilidad
 - Warmup permite al modelo "asentarse" primero
 
-### 6.3 Loop de Entrenamiento
+### 6.3 Learning Rate Scheduler (ReduceLROnPlateau)
+
+**Implementación V6**:
+Se utiliza un scheduler dinámico que monitorea `val_loss`.
+
+```python
+class ReduceLROnPlateauManual:
+    def step(self, current_loss, current_lr):
+        if current_loss < self.best_loss:
+            self.best_loss = current_loss
+            self.wait = 0
+        else:
+            self.wait += 1
+            if self.wait >= self.patience:
+                new_lr = max(current_lr * self.factor, self.min_lr)
+                return new_lr
+        return current_lr
+```
+
+- **Lógica**: Si `val_loss` no mejora en `patience` validaciones (ej. 2 validaciones = 10 épocas), reduce el LR a la mitad.
+- **Beneficio**: Ayuda a salir de mínimos locales y refinar la convergencia final.
+
+### 6.4 Loop de Entrenamiento
 
 ```python
 for epoch in range(epochs):

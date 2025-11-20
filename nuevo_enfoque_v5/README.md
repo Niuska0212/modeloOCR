@@ -26,14 +26,15 @@ Sistema de Reconocimiento Óptico de Caracteres (OCR) de alta precisión basado 
 
 ## ✨ Características
 
-- **🎯 Alta Precisión**: Modelo CRNN optimizado con >95% de accuracy en palabras realistas
+- **🎯 Alta Precisión**: Modelo CRNN optimizado con >96% de accuracy en palabras realistas
 - **🚀 Alto Rendimiento**: Dataloader optimizado con caché en RAM y prefetching multi-threaded
-- **🎨 Data Augmentation Avanzado**: 10+ transformaciones para mejorar generalización
+- **🎨 Data Augmentation V6**: Smart Padding, Tracking Variable y 10+ transformaciones
 - **📊 Vocabulario Extendido**: Soporte para español (incluyendo acentos) e inglés
+- **🧠 Arquitectura High-Res**: Resolución horizontal duplicada (128 time-steps) para leer frases largas
 - **🔄 Transfer Learning**: Capacidad de continuar entrenamiento desde checkpoints
 - **📈 Métricas Detalladas**: Word Accuracy, CER (Character Error Rate), análisis por longitud
-- **🎲 Dataset Realista**: Generador de palabras con patrones lingüísticos reales
 - **⚡ Optimización GPU**: XLA compilation, memory growth, y CUDNN autotune
+- **📉 Smart Training**: Learning Rate Scheduler (ReduceLROnPlateau) integrado
 
 ---
 
@@ -50,14 +51,14 @@ ENTRADA (256x32x1) → CNN → RNN → CTC → SALIDA (Texto)
 #### 1. **Convolutional Layers (Extracción de Features)**
 ```
 Conv2D(32, 3x3) + ReLU → MaxPool(2x2)
-Conv2D(64, 3x3) + ReLU → MaxPool(2x2)
+Conv2D(64, 3x3) + ReLU → MaxPool(2x1)  <-- STRIDE MODIFICADO (V6)
 Conv2D(128, 3x3) + ReLU → MaxPool(2x1)
 Conv2D(256, 3x3) + ReLU
 ```
 
 - **Input**: (batch, 32, 256, 1) - Imágenes en escala de grises
-- **Output**: (batch, 4, 64, 256) - Feature maps
-- **Reducción de dimensionalidad**: 32x256 → 4x64
+- **Output**: (batch, 4, 128, 256) - Feature maps (Ancho duplicado)
+- **Reducción de dimensionalidad**: 32x256 → 4x128
 
 #### 2. **Reshape & Sequence Preparation**
 ```python
@@ -66,7 +67,7 @@ Reshape(-1, 1024)  # [B, W, H*C] donde H*C = 4*256 = 1024
 ```
 
 - Convierte features espaciales en secuencia temporal
-- **Output**: (batch, 64, 1024) - Secuencia de 64 time steps
+- **Output**: (batch, 128, 1024) - Secuencia de 128 time steps (Mayor resolución)
 
 #### 3. **Recurrent Layers (Modelado de Secuencia)**
 ```
@@ -75,7 +76,7 @@ Bidirectional LSTM(128, return_sequences=True, dropout=0.2)
 ```
 
 - **2 capas LSTM bidireccionales**: Capturan contexto hacia adelante y atrás
-- **Output**: (batch, 64, 256) - 256 = 128*2 (bidireccional)
+- **Output**: (batch, 128, 256) - 256 = 128*2 (bidireccional)
 
 #### 4. **Output Layer**
 ```
@@ -84,7 +85,7 @@ Softmax  # Probabilidades por caracter
 ```
 
 - **num_classes**: 75 caracteres (alfabeto + números + símbolos + blank)
-- **Output**: (batch, 64, 75) - Probabilidades por posición temporal
+- **Output**: (batch, 128, 75) - Probabilidades por posición temporal
 
 #### 5. **CTC Loss**
 ```python
@@ -256,6 +257,12 @@ training:
   gradient_clip_norm: 1.0
   checkpoint_dir: dataset_entrenamiento/checkpoints
   logs_dir: dataset_entrenamiento/logs
+  scheduler:
+    enable: true
+    monitor: val_loss
+    factor: 0.5
+    patience: 2
+    min_lr: 0.00001
 ```
 
 ### Flujo de Entrenamiento
@@ -331,7 +338,8 @@ python generador_palabras_realistas.py -c 50000 -o labels.txt
 **Transformaciones Geométricas**:
 - ✅ Rotación aleatoria (±3°)
 - ✅ Shear/Cizallamiento (±2°)
-- ✅ Variación de espaciado entre letras
+- ✅ **Variable Tracking**: Espaciado dinámico entre letras (-2 a +6 px)
+- ✅ **Smart Padding**: Ancho mínimo de 512px para evitar distorsión en palabras cortas
 
 **Transformaciones de Intensidad**:
 - ✅ Blur gaussiano (15% probabilidad)

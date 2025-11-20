@@ -10,7 +10,7 @@ def build_crnn(input_shape=(32,256,1), num_classes=75, dropout=0.2):
     x = layers.MaxPool2D(pool_size=(2,2))(x)
     # Conv block 2
     x = layers.Conv2D(64, 3, padding='same', activation='relu')(x)
-    x = layers.MaxPool2D(pool_size=(2,2))(x)
+    x = layers.MaxPool2D(pool_size=(2,1))(x)
     # Conv block 3
     x = layers.Conv2D(128, 3, padding='same', activation='relu')(x)
     x = layers.MaxPool2D(pool_size=(2,1))(x)
